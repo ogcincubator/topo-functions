@@ -9,7 +9,11 @@ from topo_encodings import EncodingError, to_geojson_faces, to_jsonfg
 from topo_encodings.cli import topo2geojson_faces, topo2jsonfg
 from topo_encodings.transform import Topo2GeoJsonFacesTransform, Topo2JsonFgTransform
 
-CRS = "http://www.opengis.net/def/crs/EPSG/0/7850"
+MGA50 = "http://www.opengis.net/def/crs/EPSG/0/7850"
+AHD = "http://www.opengis.net/def/crs/EPSG/0/5711"
+# Solids need a 3D CRS: MGA50 zone 50 with AHD heights.
+CRS = [MGA50, AHD]
+CRS_ARGS = ["--crs", MGA50, "--crs", AHD]
 ENU = "east-north-up"
 
 
@@ -45,7 +49,7 @@ def test_topo2jsonfg_transform(as_):
     out = Topo2JsonFgTransform().transform(
         _host(
             as_(cube_doc()),
-            crs=[CRS, "http://www.opengis.net/def/crs/EPSG/0/5711"],
+            crs=CRS,
             place_axes=ENU,
         )
     )
@@ -53,7 +57,7 @@ def test_topo2jsonfg_transform(as_):
     assert json.loads(out) == to_jsonfg(
         cube_doc(),
         place_axes=ENU,
-        crs=[CRS, "http://www.opengis.net/def/crs/EPSG/0/5711"],
+        crs=CRS,
     )
 
 
@@ -125,10 +129,7 @@ def test_topo2jsonfg_cli_writes_a_file(tmp_path):
     code = topo2jsonfg(
         [
             _write(tmp_path, cube_doc()),
-            "--crs",
-            CRS,
-            "--crs",
-            "http://www.opengis.net/def/crs/EPSG/0/5711",
+            *CRS_ARGS,
             "--place-axes",
             ENU,
             "-o",
@@ -138,15 +139,12 @@ def test_topo2jsonfg_cli_writes_a_file(tmp_path):
     assert code == 0
     data = out.read_bytes()
     assert b"\r\n" not in data and data.endswith(b"}\n")
-    assert json.loads(data)["coordRefSys"] == [
-        CRS,
-        "http://www.opengis.net/def/crs/EPSG/0/5711",
-    ]
+    assert json.loads(data)["coordRefSys"] == CRS
 
 
 def test_topo2jsonfg_cli_stdin_to_stdout(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(cube_doc())))
-    assert topo2jsonfg(["-", "--crs", CRS, "--place-axes", ENU, "--name", "Cube"]) == 0
+    assert topo2jsonfg(["-", *CRS_ARGS, "--place-axes", ENU, "--name", "Cube"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["name"] == "Cube" and out["coordRefSys"] == CRS
 
@@ -161,7 +159,7 @@ def test_topo2geojson_faces_cli(tmp_path, capsys):
 def test_cli_reports_problems_and_exits_1(tmp_path, capsys):
     doc = cube_doc()
     doc["solids"] = []
-    assert topo2jsonfg([_write(tmp_path, doc), "--crs", CRS, "--place-axes", ENU]) == 1
+    assert topo2jsonfg([_write(tmp_path, doc), *CRS_ARGS, "--place-axes", ENU]) == 1
     err = capsys.readouterr().err
     assert "NO_SOLIDS" in err
 
@@ -169,9 +167,9 @@ def test_cli_reports_problems_and_exits_1(tmp_path, capsys):
 def test_cli_reports_unreadable_input(tmp_path, capsys):
     bad = tmp_path / "bad.json"
     bad.write_text("{", encoding="utf-8")
-    assert topo2jsonfg([str(bad), "--crs", CRS, "--place-axes", ENU]) == 1
+    assert topo2jsonfg([str(bad), *CRS_ARGS, "--place-axes", ENU]) == 1
     assert (
-        topo2jsonfg([str(tmp_path / "missing.json"), "--crs", CRS, "--place-axes", ENU])
+        topo2jsonfg([str(tmp_path / "missing.json"), *CRS_ARGS, "--place-axes", ENU])
         == 1
     )
     assert "cannot read" in capsys.readouterr().err
@@ -181,7 +179,7 @@ def test_cli_reports_unreadable_input(tmp_path, capsys):
     "args",
     [
         ["in.json", "--place-axes", ENU],  # no --crs
-        ["in.json", "--crs", CRS, "--place-axes", ENU, "--features", "per-face"],
+        ["in.json", *CRS_ARGS, "--place-axes", ENU, "--features", "per-face"],
     ],
 )
 def test_topo2jsonfg_cli_usage_errors_exit_2(args):

@@ -1,4 +1,4 @@
-"""Command-line tools: ``topo2jsonfg`` and ``topo2geojson-faces``.
+"""Command-line tools: ``topo2jsonfg``, ``topo2geojson-faces`` and ``topo-ingest``.
 
 Both read a Topo Feature document (a file, or ``-`` for standard input) and write the
 encoding to standard output or ``--output``.
@@ -10,6 +10,10 @@ CRS's axis order from ``--crs`` (with pyproj, the ``crs`` extra), or from
 ``topo2geojson-faces`` takes heights only from ``geometry`` stated to be ellipsoidal:
 the library has no geoid grids, so a transformation from ``place`` needs the library
 called from Python with a transformer.
+``topo-ingest`` reads JSON-FG or per-face GeoJSON back to a Topo Feature document,
+written like the encodings, and the ingestion record to ``--record``; it has no schema
+validation (the library has no schemas) and, for GeoJSON, no transformer, so its record
+says both were not evaluated.
 """
 
 from __future__ import annotations
@@ -21,6 +25,8 @@ from typing import Callable, Optional, Sequence
 
 from .diagnostics import EncodingError
 from .geojson_faces import ELLIPSOIDAL_GEOMETRY, to_geojson_faces
+from .geojson_read import read_geojson_faces
+from .jsonfg_read import read_jsonfg
 from .jsonfg_write import FEATURES, to_jsonfg
 from .orientation import PLACE_AXES, resolve_axes
 from .transform import dumps
@@ -83,7 +89,7 @@ def _run(args: argparse.Namespace, encode: Callable[[dict], dict]) -> int:
     try:
         text = dumps(encode(doc))
     except EncodingError as exc:
-        print(f"cannot encode {args.input}: {exc}", file=sys.stderr)
+        print(f"cannot convert {args.input}: {exc}", file=sys.stderr)
         return 1
     if args.output:
         with open(args.output, "w", encoding="utf-8", newline="\n") as handle:
@@ -145,9 +151,74 @@ def topo2geojson_faces(argv: Optional[Sequence[str]] = None) -> int:
     )
 
 
+def topo_ingest(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="topo-ingest",
+        description="JSON-FG polyhedra or per-face GeoJSON back to a Topo Feature "
+        "document, with an ingestion record.",
+    )
+    parser.add_argument("input", help="JSON-FG or GeoJSON document, or - for stdin")
+    parser.add_argument("-o", "--output", help="output file (default: stdout)")
+    parser.add_argument(
+        "--from",
+        dest="source",
+        choices=["auto", "json-fg", "geojson-faces"],
+        default="auto",
+        help="the input's encoding (default: JSON-FG when the document has "
+        "conformsTo or a place member, otherwise per-face GeoJSON)",
+    )
+    parser.add_argument("--record", help="write the ingestion record to this file")
+    parser.add_argument(
+        "--place-axes",
+        choices=PLACE_AXES,
+        help="JSON-FG: the CRS's axis order, where pyproj cannot look it up",
+    )
+    parser.add_argument(
+        "--tolerance", type=float, help="merge positions closer than this (metres)"
+    )
+    parser.add_argument("--id-prefix", help="prefix of the ids the reader generates")
+    args = parser.parse_args(argv)
+    record_holder: dict = {}
+
+    def ingest(doc: dict) -> dict:
+        source = args.source
+        if source == "auto":
+            source = "json-fg" if _looks_like_jsonfg(doc) else "geojson-faces"
+        options = {"tolerance": args.tolerance, "id_prefix": args.id_prefix}
+        if source == "json-fg":
+            result = read_jsonfg(doc, place_axes=args.place_axes, **options)
+        else:
+            result = read_geojson_faces(doc, **options)
+        record_holder["record"] = result.record.to_dict()
+        return result.document
+
+    try:
+        code = _run(args, ingest)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if code == 0 and args.record:
+        with open(args.record, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(dumps(record_holder["record"]))
+    return code
+
+
+def _looks_like_jsonfg(doc: object) -> bool:
+    if not isinstance(doc, dict):
+        return True  # read_jsonfg reports it
+    features = doc.get("features")
+    features = features if isinstance(features, list) else [doc]
+    return "conformsTo" in doc or any(
+        isinstance(f, dict) and "place" in f for f in features
+    )
+
+
 def main_topo2jsonfg() -> None:
     sys.exit(topo2jsonfg())
 
 
 def main_topo2geojson_faces() -> None:
     sys.exit(topo2geojson_faces())
+
+
+def main_topo_ingest() -> None:
+    sys.exit(topo_ingest())

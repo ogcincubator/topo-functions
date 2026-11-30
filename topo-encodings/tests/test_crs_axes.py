@@ -15,7 +15,13 @@ from builders import cube_doc, cube_with_void_doc
 
 from topo_encodings import EncodingError, to_geojson_faces, to_jsonfg
 from topo_encodings.cli import topo2geojson_faces, topo2jsonfg
-from topo_encodings.orientation import crs_axes, crs_uris, resolve_axes
+from topo_encodings.orientation import (
+    CrsError,
+    crs_axes,
+    crs_uris,
+    describe_crs,
+    resolve_axes,
+)
 from topo_encodings.transform import Topo2GeoJsonFacesTransform, Topo2JsonFgTransform
 
 EPSG = "http://www.opengis.net/def/crs/EPSG/0/"
@@ -26,6 +32,9 @@ MSL_DEPTH = EPSG + "5715"  # depth: down
 GEOCENTRIC = EPSG + "4978"  # WGS 84 geocentric: X, Y, Z
 WGS84_3D = EPSG + "4979"  # latitude, longitude, ellipsoidal height
 LOCAL = "http://example.org/crs/site-grid"  # no authority knows it
+AHD = EPSG + "5711"  # AHD height: up
+NZ3D = [NZTM, NZVD]
+CRS84H = "http://www.opengis.net/def/crs/OGC/0/CRS84h"
 ENU = "east-north-up"
 NEU = "north-east-up"
 
@@ -116,10 +125,13 @@ def test_without_pyproj_the_transform_needs_the_order(no_pyproj):
 @pytest.mark.parametrize(
     "crs, expected",
     [
-        (MGA50, ENU),
-        (NZTM, NEU),
+        ([MGA50, AHD], ENU),
         ([NZTM, NZVD], NEU),
-        (EPSG + "2105", NEU),  # NZGD2000 / Mount Eden 2000, a meridional circuit
+        ([NZTM, NZVD], NEU),
+        (
+            [EPSG + "2105", NZVD],
+            NEU,
+        ),  # NZGD2000 / Mount Eden 2000, a meridional circuit
         (WGS84_3D, NEU),  # latitude first
     ],
 )
@@ -139,6 +151,34 @@ def test_a_crs_without_horizontal_axes_then_up_is_refused(crs):
 
 
 @needs_pyproj
+@pytest.mark.parametrize("crs", [MGA50, NZTM, EPSG + "4326"])
+def test_a_crs_without_a_vertical_axis_is_refused_even_with_a_stated_order(crs):
+    with pytest.raises(CrsError) as err:
+        crs_axes(crs)
+    assert err.value.code == "CRS_NOT_3D"
+    with pytest.raises(CrsError):
+        resolve_axes(ENU, crs=crs)
+
+
+@needs_pyproj
+def test_an_unknown_crs_is_reported_as_unknown():
+    with pytest.raises(CrsError) as err:
+        crs_axes(LOCAL)
+    assert err.value.code == "CRS_UNKNOWN"
+
+
+def test_crs84h_is_known_without_pyproj(no_pyproj):
+    assert describe_crs(CRS84H) == ("east-north-up", True)
+    assert describe_crs("OGC:CRS84h") == ("east-north-up", True)
+
+
+@needs_pyproj
+def test_describe_crs_says_whether_the_crs_is_geographic():
+    assert describe_crs([MGA50, AHD]) == ("east-north-up", False)
+    assert describe_crs(WGS84_3D) == ("north-east-up", True)
+
+
+@needs_pyproj
 def test_an_unknown_crs_is_refused_without_a_stated_order():
     with pytest.raises(ValueError, match="cannot look up"):
         resolve_axes(crs=LOCAL)
@@ -152,20 +192,20 @@ def test_an_unknown_crs_uses_the_stated_order():
 @needs_pyproj
 def test_a_stated_order_that_differs_from_the_crs_is_refused():
     with pytest.raises(ValueError, match="differs from the axis order"):
-        resolve_axes(ENU, crs=NZTM)
-    assert resolve_axes(NEU, crs=NZTM)([1.0, 2.0, 3.0]) == [2.0, 1.0, 3.0]
+        resolve_axes(ENU, crs=NZ3D)
+    assert resolve_axes(NEU, crs=NZ3D)([1.0, 2.0, 3.0]) == [2.0, 1.0, 3.0]
 
 
 @needs_pyproj
 def test_jsonfg_takes_the_order_from_the_crs():
-    nz = to_jsonfg(_north_east(cube_with_void_doc()), crs=NZTM)
-    assert nz == to_jsonfg(_north_east(cube_with_void_doc()), crs=NZTM, place_axes=NEU)
+    nz = to_jsonfg(_north_east(cube_with_void_doc()), crs=NZ3D)
+    assert nz == to_jsonfg(_north_east(cube_with_void_doc()), crs=NZ3D, place_axes=NEU)
 
 
 @needs_pyproj
 def test_north_east_coordinates_under_an_east_north_crs_are_suspected():
     with pytest.raises(EncodingError) as err:
-        to_jsonfg(_north_east(cube_with_void_doc()), crs=MGA50)
+        to_jsonfg(_north_east(cube_with_void_doc()), crs=[MGA50, AHD])
     assert err.value.codes == {"SHELL_INSIDE_OUT", "AXIS_ORDER_SUSPECTED"}
 
 
@@ -182,10 +222,10 @@ def test_geojson_faces_take_the_order_from_the_crs():
 @needs_pyproj
 def test_the_cli_takes_the_order_from_the_crs(tmp_path, capsys):
     path = _write(tmp_path, _north_east(cube_doc()))
-    assert topo2jsonfg([path, "--crs", NZTM]) == 0
-    assert json.loads(capsys.readouterr().out)["coordRefSys"] == NZTM
+    assert topo2jsonfg([path, "--crs", NZTM, "--crs", NZVD]) == 0
+    assert json.loads(capsys.readouterr().out)["coordRefSys"] == NZ3D
     with pytest.raises(SystemExit) as exc:
-        topo2jsonfg([path, "--crs", NZTM, "--place-axes", ENU])
+        topo2jsonfg([path, "--crs", NZTM, "--crs", NZVD, "--place-axes", ENU])
     assert exc.value.code == 2
     assert "differs" in capsys.readouterr().err
 
@@ -198,18 +238,18 @@ def test_the_faces_cli_takes_the_order_from_the_crs(tmp_path):
         point["geometry"] = {"type": "Point", "coordinates": _transformer(e, n, h)}
     path = _write(tmp_path, doc)
     args = [path, "--heights", "ellipsoidal-geometry", "-o", str(tmp_path / "o")]
-    assert topo2geojson_faces([*args, "--crs", NZTM]) == 0
+    assert topo2geojson_faces([*args, "--crs", NZTM, "--crs", NZVD]) == 0
 
 
 @needs_pyproj
 def test_the_transforms_take_the_order_from_the_crs():
     doc = _north_east(cube_doc())
-    host = SimpleNamespace(input_data=json.dumps(doc), metadata={"crs": NZTM})
-    assert json.loads(Topo2JsonFgTransform().transform(host))["coordRefSys"] == NZTM
+    host = SimpleNamespace(input_data=json.dumps(doc), metadata={"crs": NZ3D})
+    assert json.loads(Topo2JsonFgTransform().transform(host))["coordRefSys"] == NZ3D
     for point in doc["points"][0]["features"]:
         point["geometry"] = {"type": "Point", "coordinates": [174.0, -41.0, 10.0]}
     host = SimpleNamespace(
         input_data=json.dumps(doc),
-        metadata={"crs": NZTM, "heights": "ellipsoidal-geometry"},
+        metadata={"crs": NZ3D, "heights": "ellipsoidal-geometry"},
     )
     assert json.loads(Topo2GeoJsonFacesTransform().transform(host))["features"]
