@@ -17,9 +17,10 @@ the encodings unchanged.
 Conventions read from the Topo Feature encoding:
 
 - each of ``points``, ``edges``, ``rings``, ``faces``, ``shells`` and ``solids`` is a
-  list of FeatureCollections, all of whose features are read (``edges`` may also hold
-  features that are not edges, such as observed vectors; they are only checked when a
-  ring uses them);
+  list whose entries are Features or FeatureCollections, as
+  ``topo-feature-multi-collection`` allows, and every feature is read (``edges`` may
+  also hold features that are not edges, such as observed vectors; they are only
+  checked when a ring uses them);
 - an edge's ``topology.references`` is ``[start, end]``; rings, faces, shells and
   solids hold ``topology.directed_references`` of ``{"ref", "orientation"}``, where a
   missing orientation means ``+``;
@@ -322,17 +323,25 @@ def _features(
         return []
     if not isinstance(collections, list):
         problems.append(
-            Problem("BAD_COLLECTION", f"{key} is not a list of FeatureCollections")
+            Problem(
+                "BAD_COLLECTION",
+                f"{key} is not a list of Features or FeatureCollections",
+            )
         )
         return []
     out = []
-    for collection in collections:
-        features = (
-            collection.get("features") if isinstance(collection, Mapping) else None
-        )
+    for entry in collections:
+        if isinstance(entry, Mapping) and entry.get("type") == "Feature":
+            out.append(entry)
+            continue
+        features = entry.get("features") if isinstance(entry, Mapping) else None
         if not isinstance(features, list):
             problems.append(
-                Problem("BAD_COLLECTION", f"a collection in {key} has no features list")
+                Problem(
+                    "BAD_COLLECTION",
+                    f"an entry in {key} is neither a Feature nor a FeatureCollection"
+                    " with a features list",
+                )
             )
             continue
         for feature in features:

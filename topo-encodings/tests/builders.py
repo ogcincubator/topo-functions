@@ -295,3 +295,14 @@ def units_on_a_parcel_doc() -> dict:
         )
     ]
     return doc
+
+
+TOPOLOGY_KEYS = ("points", "edges", "rings", "faces", "shells", "solids")
+
+
+def bare_features_doc(doc: dict, keys: tuple = TOPOLOGY_KEYS) -> dict:
+    """*doc* with each of *keys* holding its features directly, not in collections."""
+    out = copy.deepcopy(doc)
+    for key in keys:
+        out[key] = [f for collection in out[key] for f in collection["features"]]
+    return out

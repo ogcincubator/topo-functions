@@ -1,5 +1,7 @@
 import pytest
 from builders import (
+    TOPOLOGY_KEYS,
+    bare_features_doc,
     cube_doc,
     cube_with_void_doc,
     signed_volume,
@@ -99,6 +101,33 @@ def test_relationships_and_properties_are_kept_unchanged():
     assert a.properties == {"name": "A"}
     (cube,) = solids(cube_doc())
     assert cube.relationships is None
+
+
+@pytest.mark.parametrize(
+    "build", [cube_doc, cube_with_void_doc, two_cubes_sharing_a_face_doc]
+)
+@pytest.mark.parametrize("keys", [TOPOLOGY_KEYS, ("rings", "solids")])
+def test_bare_features_are_read_as_wrapped_ones(build, keys):
+    # topo-feature-multi-collection allows a Feature or a FeatureCollection as each
+    # entry; topo-feature's solid-with-context.json uses bare Features throughout.
+    assert solids(bare_features_doc(build(), keys)) == solids(build())
+
+
+def test_bare_and_wrapped_entries_mix_in_one_list():
+    # As in topo-feature's solids-example.json.
+    doc = cube_doc()
+    (collection,) = doc["faces"]
+    bare, wrapped = collection["features"][:3], collection["features"][3:]
+    doc["faces"] = [*bare, {**collection, "features": wrapped}]
+    assert solids(doc) == solids(cube_doc())
+
+
+def test_a_bare_feature_is_checked_like_a_wrapped_one():
+    doc = bare_features_doc(cube_doc())
+    del doc["shells"][0]["id"]
+    with pytest.raises(EncodingError) as err:
+        traverse(doc)
+    assert "MISSING_ID" in err.value.codes
 
 
 def test_every_collection_under_a_key_is_read_and_non_edges_are_ignored_unless_used():

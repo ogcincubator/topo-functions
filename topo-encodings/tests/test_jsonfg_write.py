@@ -2,6 +2,7 @@ import json
 
 import pytest
 from builders import (
+    bare_features_doc,
     cube_doc,
     cube_with_void_doc,
     signed_volume,
@@ -203,3 +204,9 @@ def test_coord_ref_sys_only_in_the_root_object(features):
 
     assert out["coordRefSys"] == CRS
     assert nested(out, True) == 0
+
+
+@pytest.mark.parametrize("build", [cube_doc, cube_with_void_doc])
+def test_bare_features_give_the_same_json_fg(build):
+    args = dict(place_axes=ENU, crs=CRS, name="Same")
+    assert to_jsonfg(bare_features_doc(build()), **args) == to_jsonfg(build(), **args)

@@ -154,6 +154,7 @@ def test_malformed_directed_references_are_refused(references):
     [
         lambda d: d.update(faces={"type": "FeatureCollection"}),
         lambda d: d["faces"].append({"type": "FeatureCollection"}),
+        lambda d: d["faces"].append({"id": "f", "topology": {}}),  # no "type"
         lambda d: d["faces"].append("faces"),
         lambda d: d["faces"][0]["features"].append("a face"),
     ],

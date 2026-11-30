@@ -26,7 +26,7 @@ Both writers read the document through one strict traversal (`topo_encodings.tra
 
 | Topo Feature | Read as |
 | :- | :- |
-| `points`, `edges`, `rings`, `faces`, `shells`, `solids` | Each a list of FeatureCollections; the features of every collection under a key are read. |
+| `points`, `edges`, `rings`, `faces`, `shells`, `solids` | Each a list whose entries are Features or FeatureCollections (both allowed by `topo-feature-multi-collection`, and mixed in one list); every feature is read. |
 | Point `place`, `geometry` | 2D or 3D `Point` coordinates; a point used by a solid must be 3D in the coordinate source a writer uses. |
 | Edge `topology.references` | `[start, end]`; only straight edges with two points are supported. Features in `edges` that no ring uses (for example observed vectors of a parcel boundary) are not checked. |
 | Ring, face, shell, solid `topology.directed_references` | `{"ref", "orientation"}`; a missing `orientation` is `+`. |
@@ -146,7 +146,7 @@ Every problem found is reported together, as an `EncodingError` listing a stable
 | Code | Meaning |
 | :- | :- |
 | `NOT_A_DOCUMENT` | The input is not a JSON object. |
-| `BAD_COLLECTION` | A topology key is not a list of FeatureCollections. |
+| `BAD_COLLECTION` | A topology key is not a list, or an entry in it is neither a Feature nor a FeatureCollection with a `features` list. |
 | `MISSING_ID`, `DUPLICATE_ID` | A feature has no id, or an id is used twice. |
 | `BAD_POINT` | A point's `place` or `geometry` is present but not a 2D or 3D `Point`. |
 | `BAD_REFERENCES`, `BAD_ORIENTATION` | A directed reference has no `ref`, or an orientation other than `+` or `-`. |
