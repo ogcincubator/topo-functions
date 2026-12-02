@@ -24,7 +24,11 @@ from topo_encodings import cli
 from topo_encodings.transform import Topo2JsonFgTransform
 
 ENU = "east-north-up"
-CRS = "http://www.opengis.net/def/crs/EPSG/0/7850"
+MGA50 = "http://www.opengis.net/def/crs/EPSG/0/7850"
+AHD = "http://www.opengis.net/def/crs/EPSG/0/5711"
+# Solids need a 3D CRS: MGA50 zone 50 with AHD heights.
+CRS = [MGA50, AHD]
+CRS_ARGS = ["--crs", MGA50, "--crs", AHD]
 PACKAGE = Path(__file__).resolve().parents[1] / "topo_encodings"
 
 
@@ -192,7 +196,7 @@ def test_a_transform_accepts_an_already_parsed_document():
 @pytest.mark.parametrize(
     "main, argv",
     [
-        (cli.main_topo2jsonfg, ["--crs", CRS, "--place-axes", ENU]),
+        (cli.main_topo2jsonfg, [*CRS_ARGS, "--place-axes", ENU]),
         (
             cli.main_topo2geojson_faces,
             ["--place-axes", ENU, "--heights", "ellipsoidal-geometry"],

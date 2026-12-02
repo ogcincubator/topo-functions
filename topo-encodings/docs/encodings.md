@@ -1,8 +1,7 @@
 # Topo Feature encodings: the mapping
 
-This document states how `topo_encodings` turns the solids of a Topo Feature document into JSON-FG 1.0.0 and into per-face GeoJSON: which element becomes which member, what is lost, and what is refused.
-It is the contract the writers are tested against.
-Reading JSON-FG and GeoJSON back into a Topo Feature document is planned for a later pull request and will be added here.
+This document states how `topo_encodings` turns the solids of a Topo Feature document into JSON-FG 1.0.0 and into per-face GeoJSON, and reads both back: which element becomes which member, what is lost, what is derived, and what is refused.
+It is the contract the writers and readers are tested against.
 
 - [Why the mapping is needed](#why-the-mapping-is-needed)
 - [Reading the Topo Feature document](#reading-the-topo-feature-document)
@@ -12,6 +11,9 @@ Reading JSON-FG and GeoJSON back into a Topo Feature document is planned for a l
 - [What is lost](#what-is-lost)
 - [What is refused](#what-is-refused)
 - [Transforms and command line](#transforms-and-command-line)
+- [Reading JSON-FG](#reading-json-fg)
+- [Reading per-face GeoJSON](#reading-per-face-geojson)
+- [The ingestion record](#the-ingestion-record)
 - [Open questions](#open-questions)
 
 ## Why the mapping is needed
@@ -119,7 +121,9 @@ This assumes that `place` is in a conformal projection, so that a face facing up
   `place` coordinates are in the CRS's authority (EPSG) axis order, as JSON-FG coordinates are (`/req/core/axis-order`): east-north for some projections (MGA), north-east for others (NZTM).
   JSON-FG coordinates are written unchanged, in that order.
   Both writers need the order for the [orientation check](#orientation-check) and the per-face normals: orientation is [physical](#physical-orientation), and a north-east-up system is left-handed.
-  With pyproj installed (the `crs` extra), it is taken from `crs`: the first two axes must be horizontal (east, north, west or south), followed, if at all, by up; for a compound CRS the URIs' axes are read in turn.
+  With pyproj installed (the `crs` extra), it is taken from `crs`: the first two axes must be horizontal (east, north, west or south), followed by up; for a compound CRS the URIs' axes are read in turn.
+  A CRS without a vertical axis (MGA zone 50 alone, say) is refused, with or without `place_axes`: solids need three dimensions, and JSON-FG polyhedra a 3D CRS (`/req/polyhedra/coordinates` B).
+  `OGC:CRS84h` (longitude, latitude, ellipsoidal height) is known without pyproj.
   `place_axes` (one of the eight orders such as `east-north-up` or `north-east-up`) is needed only without pyproj, or for a CRS pyproj cannot look up (a local grid, say); when the CRS is known, a `place_axes` that differs from its order is refused, because the coordinates or the CRS would then be wrong.
   The per-face writer takes `crs` only for the axis order and does not write it.
 - **Ellipsoidal heights for GeoJSON.**
@@ -165,7 +169,7 @@ Every problem found is reported together, as an `EncodingError` listing a stable
 
 | `AXIS_ORDER_SUSPECTED` | Every shell is inside out: the solids are reversed throughout, or `place` is not in the axis order used. Added after the `SHELL_INSIDE_OUT` problems, with no `id`. |
 
-A missing or empty `crs`, an unknown `features`, `heights` or `place_axes` value, no axis order (neither a `crs` pyproj can look up nor `place_axes`), a `place_axes` that differs from the CRS's, and a CRS whose axes are not two horizontal ones and up are wrong arguments and raise `ValueError` (exit status 2 on the command line).
+A missing or empty `crs`, an unknown `features`, `heights` or `place_axes` value, no axis order (neither a `crs` pyproj can look up nor `place_axes`), a `place_axes` that differs from the CRS's, and a CRS whose axes are not two horizontal ones and up are wrong arguments and raise `ValueError` (exit status 2 on the command line); its subclass `CrsError` gives a `code`: `CRS_UNKNOWN`, `CRS_NOT_3D` or `CRS_AXES`.
 
 Not supported, and so refused or not produced:
 
@@ -213,8 +217,114 @@ The command-line tools write to standard output or `-o`, and exit with 1 (and th
 topo2jsonfg solid.json --crs http://www.opengis.net/def/crs/EPSG/0/7850 \
     --crs http://www.opengis.net/def/crs/EPSG/0/5711 -o solid.jsonfg.json
 topo2geojson-faces solid.json --crs http://www.opengis.net/def/crs/EPSG/0/7850 \
+    --crs http://www.opengis.net/def/crs/EPSG/0/5711 \
     --heights ellipsoidal-geometry -o solid-faces.geojson
+topo-ingest solid.jsonfg.json --record solid.record.json -o solid.json
 ```
+
+`topo-ingest` reads JSON-FG, or per-face GeoJSON (`--from geojson-faces`, or detected when the document has neither `conformsTo` nor `place`), back to a Topo Feature document and writes the [ingestion record](#the-ingestion-record) to `--record`.
+It has no schema validation and, for GeoJSON, no transformer, so its record says neither was evaluated; `--tolerance` merges positions closer than it (metres), `--place-axes` states a JSON-FG CRS's axis order where pyproj cannot look it up, and `--id-prefix` starts the ids it generates.
+
+## Reading JSON-FG
+
+`read_jsonfg(doc, *, validate=None, place_axes=None, tolerance=None, id_prefix=None)` gives an `Ingested` (`document`, `record`); `parse_jsonfg`, with the same arguments, gives a `Parsed` whose `traversal` holds the solids as the writers see them, and whose `to_document()` builds the Topo Feature document.
+A validator can use the traversal without building a document.
+
+| JSON-FG | Topo Feature |
+| :- | :- |
+| A feature's `place` `Polyhedron` | A solid; its id is the feature's `id` |
+| A `MultiPolyhedron` | One solid per polyhedron; ids and properties from `properties.solids[]` when it has one entry per polyhedron, otherwise generated |
+| The first shell | The exterior: faces stored as given, the shell referenced with `+` |
+| Each further shell | A void: in JSON-FG its faces point into the void, away from the material; they are stored reversed, pointing out of the region the void encloses, and the shell is referenced with `-`, as `topo-solid` specifies |
+| `properties.shells[]` | The shells' ids, when it matches the polyhedron (one entry per shell, roles and face counts agreeing); otherwise ignored, and the record says so |
+| A polygon | A face; its rings, the first the outer one, without the closing position |
+| A position | A point's `place`, as given; `geometry` is left unset |
+| Consecutive positions | An edge, one per pair of points whichever way it is used |
+| `properties.name`, `properties.relationships` | Kept on the solid |
+| `properties.ptQualityMeasure` | Recorded: it summarises the solid, so it is not spread to points, and per-vertex planarity cannot be tested after reading |
+
+**The CRS.**
+The CRS of `place` is the root object's `coordRefSys` (a bare Feature's counts as the root); it may be a URI, a list for a compound CRS, or objects with `href`.
+Without one, positions with three coordinates are in `OGC:CRS84h`, as JSON-FG 1.0.0 specifies (8.4); the record says the CRS was defaulted, and longitudes or latitudes out of range are refused (`COORDINATES_OUT_OF_RANGE`), since they mean a projected document that lost its `coordRefSys`.
+The axis order comes from the CRS as for the writers, or from `place_axes` where pyproj cannot look it up; coordinates are not converted.
+
+**Points.**
+Positions that are equal are one point.
+With `tolerance` (metres; geocentric for a geographic CRS, the CRS's own units, metres for MGA, for a projected one), a position joins the one point within it; a position within it of two points is refused (`MERGE_AMBIGUOUS`), rather than chained, and two consecutive positions that become one point make a degenerate edge (`DEGENERATE_EDGE`).
+
+**Faces used by two solids.**
+The same cycle of points (the outer ring and every hole) in another solid is the same face.
+Used the other way round, it is the normal shared face; used the same way, it cannot face away from both materials, and it is kept as it is and noted, never corrected.
+The same face twice in one shell is refused (`DUPLICATE_FACE`).
+
+**Ids.**
+The reader generates the ids the source does not give, numbered in reading order, as `<prefix>point-1`, `edge-1`, `ring-1`, `face-1`, `shell-1` and `solid-1`; the prefix defaults to `urn:topo-encodings:ingest:<first solid id>:`, so they are IRIs, and a generated id that equals one the source gives is refused (`ID_COLLISION`); give `id_prefix` then.
+
+**Refused**, every problem together, as `EncodingError`:
+
+| Code | Meaning |
+| :- | :- |
+| `NOT_A_DOCUMENT`, `BAD_COLLECTION` | Not an object; not a FeatureCollection with `features`, or a feature that is not an object |
+| `NOT_JSONFG` | No `conformsTo` and no `place` anywhere: plain GeoJSON |
+| `SCHEMA_INVALID` | The `validate` function returned errors |
+| `CONFORMANCE_UNDECLARED` | No `conformsTo`, or one without the core and polyhedra classes (`/req/core/metadata`, `/req/polyhedra/metadata`); other classes are recorded, not refused |
+| `NESTED_CRS` | `coordRefSys` on a feature in a collection, or inside `place` (`/req/core/same-crs`); never converted |
+| `MEMBER_NOT_ALLOWED` | `conformsTo` on a feature in a collection; `conformsTo` or `measures` inside `place` |
+| `BAD_CRS`, `CRS_UNKNOWN`, `CRS_NOT_3D`, `CRS_AXES`, `AXIS_ORDER_CONFLICT` | A `coordRefSys` that is not a URI, list or `href`; one that cannot be looked up and no `place_axes`; one without a vertical axis; axes other than two horizontal and up; a `place_axes` that differs from the CRS's |
+| `COORDINATES_OUT_OF_RANGE` | No `coordRefSys`, and positions that are not longitudes and latitudes |
+| `POLYHEDRON_IN_GEOMETRY` | A polyhedron or prism in `geometry`, which allows only GeoJSON types |
+| `UNSUPPORTED_GEOMETRY`, `NO_SOLIDS` | A `place` other than `Polyhedron` or `MultiPolyhedron` (prisms are not supported); no polyhedron in any `place` |
+| `BAD_GEOMETRY`, `POINT_NOT_3D`, `RING_NOT_CLOSED`, `RING_TOO_SHORT` | Malformed coordinates; a position with two coordinates; a ring that does not end where it starts; under three points |
+| `MERGE_AMBIGUOUS`, `DEGENERATE_EDGE`, `DUPLICATE_FACE`, `DUPLICATE_ID`, `ID_COLLISION` | As above |
+
+Ignored and recorded: `time`, a GeoJSON `geometry` fallback beside the polyhedron, and features without `place`.
+
+## Reading per-face GeoJSON
+
+`read_geojson_faces(doc, *, validate=None, transformer=None, crs=None, place_axes=None, tolerance=None, id_prefix=None)` and `parse_geojson_faces` read what `to_geojson_faces` writes.
+GeoJSON has no solids, so shells and solids are rebuilt only when every feature has the per-face profile's properties (`solid`, `shell`, `shellRole`, `orientationInSolid`, `outwardNormal`); the profile has no URI yet, so it is recognised by them, and the record says so.
+Without them the result is faces only, with their rings as given.
+
+- **Orientation.** Each face's 3D orientation is restored from `reversedForRfc7946`, checked against `outwardNormal` (`ORIENTATION_CONFLICT` when they disagree), or, without the flag, from `outwardNormal` alone, comparing it with the rings' normal in east, north, up at the face (`ORIENTATION_UNKNOWN` when they are nearly perpendicular).
+- **Shells and solids.** Faces are grouped by `properties.solid` and `shell`; each solid needs exactly one exterior shell (`BAD_SHELL_ROLES` otherwise), which comes first; voids are stored as for JSON-FG.
+- **Ids.** A face's `id`, and the solid and shell ids, are kept; a face id used by two solids declares that they share it, and the same id with other rings is refused (`FACE_ID_CONFLICT`).
+- **Coordinates.** Positions are WGS 84 longitude, latitude and ellipsoidal height (RFC 7946 §4) and go into each point's `geometry`; `place` is filled only through a `transformer` the caller gives (longitude, latitude, height to `place` in `crs`, whose axis order, or `place_axes`, is recorded). `tolerance` is geocentric, in metres.
+- **Refused:** a `crs` member (`CRS_MEMBER`, removed by RFC 7946 §4), geometry other than `Polygon` (`UNSUPPORTED_GEOMETRY`), positions without height (`POINT_NOT_3D`), a face without area (`DEGENERATE_FACE`), a malformed `outwardNormal` (`BAD_PROFILE`), a transformer that fails (`TRANSFORM_FAILED`), and the ring and merging problems as for JSON-FG.
+
+## The ingestion record
+
+`IngestionRecord.to_dict()` gives the record as JSON:
+
+```json
+{
+  "encoding": "json-fg",
+  "conformsTo": ["http://www.opengis.net/spec/json-fg-1/1.0/conf/core", "…/polyhedra"],
+  "schema": "valid",
+  "crs": {
+    "value": ["http://www.opengis.net/def/crs/EPSG/0/7850", "http://www.opengis.net/def/crs/EPSG/0/5711"],
+    "source": "declared",
+    "axisOrder": "east-north-up",
+    "axisOrderSource": "crs"
+  },
+  "derivations": [
+    {"kind": "void-storage", "detail": "…"},
+    {"kind": "vertex-merging", "detail": "…", "tolerance": 0.001, "merged": 4, "largestDisplacement": 0.001}
+  ],
+  "generatedIds": {"prefix": "urn:topo-encodings:ingest:cube:", "point": 8, "edge": 12, "ring": 6, "face": 6},
+  "ignored": ["time"],
+  "notEvaluated": ["per-point ptQualityMeasure (JSON-FG has one per solid)"]
+}
+```
+
+| Member | Values |
+| :- | :- |
+| `encoding` | `json-fg` or `geojson-faces` |
+| `schema` | `valid`, `invalid` (then the read was refused) or `not evaluated` (no `validate`) |
+| `crs.source` | `declared` (the document's `coordRefSys`), `defaulted` (`OGC:CRS84h`), `given` (the caller's `crs`, for GeoJSON's `place`) or `none` |
+| `crs.axisOrderSource` | `crs`, `place_axes` or `default` |
+| `derivations[].kind` | `void-storage`, `vertex-merging`, `tolerance-units`, `shared-face`, `shared-face-same-direction`, `ptQualityMeasure`, and for GeoJSON `positions-crs`, `per-face-profile`, `faces-only` and `orientation`; each has a `detail` for people, and some have values |
+| `generatedIds` | The prefix, and how many ids of each kind were generated |
+| `ignored`, `notEvaluated` | Members not read, and what the reader could not evaluate |
 
 ## Open questions
 
