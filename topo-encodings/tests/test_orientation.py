@@ -22,8 +22,13 @@ from topo_encodings.orientation import (
 from topo_encodings.transform import Topo2JsonFgTransform
 from topo_encodings.traverse import traverse
 
-CRS = "http://www.opengis.net/def/crs/EPSG/0/7850"
+MGA50 = "http://www.opengis.net/def/crs/EPSG/0/7850"
+AHD = "http://www.opengis.net/def/crs/EPSG/0/5711"
+# Solids need a 3D CRS: MGA50 zone 50 with AHD heights.
+CRS = [MGA50, AHD]
+CRS_ARGS = ["--crs", MGA50, "--crs", AHD]
 NZTM = "http://www.opengis.net/def/crs/EPSG/0/2193"  # north, east
+NZVD = "http://www.opengis.net/def/crs/EPSG/0/4440"  # NZVD2009 height: up
 ENU = "east-north-up"
 NEU = "north-east-up"
 
@@ -88,7 +93,7 @@ def test_units_on_a_parcel_pass():
 def test_the_same_solid_in_north_east_place_passes_and_keeps_its_rings():
     doc = _north_east(cube_with_void_doc())
     check_orientation(traverse(doc), axes(NEU))
-    out = to_jsonfg(doc, crs=NZTM, place_axes=NEU)
+    out = to_jsonfg(doc, crs=[NZTM, NZVD], place_axes=NEU)
     expected = to_jsonfg(cube_with_void_doc(), crs=CRS, place_axes=ENU)
     swapped = [
         [[[[n, e, h] for e, n, h in ring] for ring in face] for face in shell]
@@ -187,7 +192,7 @@ def test_the_transform_always_checks():
 def test_the_cli_switch(tmp_path, capsys):
     path = tmp_path / "in.json"
     path.write_text(json.dumps(_void_reversed_twice()), encoding="utf-8")
-    args = [str(path), "--crs", CRS, "--place-axes", ENU]
+    args = [str(path), *CRS_ARGS, "--place-axes", ENU]
     assert topo2jsonfg(args) == 1
     assert "SHELL_INSIDE_OUT" in capsys.readouterr().err
     assert topo2jsonfg([*args, "--no-orientation-check"]) == 0

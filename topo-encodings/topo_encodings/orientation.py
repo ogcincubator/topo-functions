@@ -8,7 +8,10 @@ north-east-up system is left-handed, so the right-hand rule applied to its
 coordinates as stored would give the opposite side.
 :func:`resolve_axes` takes the axis order from the CRS (:func:`crs_axes`, which needs
 pyproj, the optional ``crs`` extra), or from ``place_axes`` where the CRS cannot be
-looked up; a stated order that differs from the CRS's is refused.
+looked up; a stated order that differs from the CRS's is refused, and so is a CRS
+without a vertical axis, since solids need three dimensions.
+``OGC:CRS84h`` (longitude, latitude, ellipsoidal height), JSON-FG's default for 3D
+positions, is known without pyproj.
 JSON-FG 1.0.0 states its orientation requirements for a right-handed Cartesian
 system, all face normals pointing away from the solid's material, which is the same
 reading.
@@ -48,6 +51,20 @@ Crs = Union[str, Sequence[str]]
 
 AXIS_ORDER_SUSPECTED = "AXIS_ORDER_SUSPECTED"
 
+# JSON-FG 1.0.0's CRS for 3D positions when no coordRefSys is found (8.4).
+CRS84H = "http://www.opengis.net/def/crs/OGC/0/CRS84h"
+_KNOWN = {CRS84H: ("east-north-up", True), "OGC:CRS84h": ("east-north-up", True)}
+
+
+class CrsError(ValueError):
+    """A CRS that cannot be used for ``place``; ``code`` is ``CRS_UNKNOWN`` (it
+    cannot be looked up), ``CRS_NOT_3D`` (no vertical axis) or ``CRS_AXES``
+    (axes other than two horizontal ones and up)."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
 
 def crs_uris(crs: Crs) -> list[str]:
     """The CRS as a non-empty list of URIs; ``ValueError`` if it is not one."""
@@ -66,26 +83,51 @@ def crs_axes(crs: Crs) -> str:
     pyproj; for a compound CRS, the horizontal axes come first.
 
     Raises ``ImportError`` without pyproj (``pip install "topo-encodings[crs]"``),
-    and ``ValueError`` when the CRS cannot be looked up or its axes are not two
-    horizontal directions (east, north, west or south) followed, if at all, by up.
+    and :class:`CrsError` (a ``ValueError``) when the CRS cannot be looked up
+    (``CRS_UNKNOWN``), has no vertical axis (``CRS_NOT_3D``), or its axes are not two
+    horizontal directions (east, north, west or south) followed by up (``CRS_AXES``).
     """
+    return describe_crs(crs)[0]
+
+
+def describe_crs(crs: Crs) -> tuple[str, bool]:
+    """The CRS's axis order (as :func:`crs_axes`) and whether its horizontal axes
+    are geographic (degrees) rather than projected.
+
+    ``OGC:CRS84h`` is known without pyproj; any other CRS needs it.
+    """
+    uris = crs_uris(crs)
+    if len(uris) == 1 and uris[0] in _KNOWN:
+        return _KNOWN[uris[0]]
     import pyproj  # optional: the ``crs`` extra
 
     directions = []
-    for uri in crs_uris(crs):
+    geographic = False
+    for index, uri in enumerate(uris):
         try:
             found = pyproj.CRS.from_user_input(uri)
         except pyproj.exceptions.CRSError as exc:
-            raise ValueError(f"cannot look up the CRS {uri!r}: {exc}") from exc
+            raise CrsError(
+                "CRS_UNKNOWN", f"cannot look up the CRS {uri!r}: {exc}"
+            ) from exc
+        if index == 0:
+            geographic = bool(found.is_geographic)
         directions += [axis.direction.lower() for axis in found.axis_info]
     horizontal, vertical = directions[:2], directions[2:]
     order = "-".join(horizontal) + "-up"
-    if order not in PLACE_AXES or vertical not in ([], ["up"]):
-        raise ValueError(
-            f"the CRS {crs!r} has axes {', '.join(directions)}; "
-            "place needs two horizontal axes and, optionally, up"
+    if order in PLACE_AXES and vertical == []:
+        raise CrsError(
+            "CRS_NOT_3D",
+            f"the CRS {crs!r} has axes {', '.join(directions)}, no vertical axis; "
+            "solids need three dimensions (give a compound CRS with a vertical one)",
         )
-    return order
+    if order not in PLACE_AXES or vertical != ["up"]:
+        raise CrsError(
+            "CRS_AXES",
+            f"the CRS {crs!r} has axes {', '.join(directions)}; "
+            "place needs two horizontal axes and up",
+        )
+    return order, geographic
 
 
 def resolve_axes(place_axes: Optional[str] = None, crs: Optional[Crs] = None) -> ToEnu:
@@ -98,6 +140,7 @@ def resolve_axes(place_axes: Optional[str] = None, crs: Optional[Crs] = None) ->
     are wrong).
     Otherwise ``place_axes`` is used as stated; without it, ``ValueError`` says what
     is missing.
+    A CRS without a vertical axis is refused even with ``place_axes``.
     """
     if crs is not None:
         try:
@@ -109,8 +152,8 @@ def resolve_axes(place_axes: Optional[str] = None, crs: Optional[Crs] = None) ->
                     '(pip install "topo-encodings[crs]") to take it from crs, '
                     "or state place_axes"
                 ) from None
-        except ValueError:
-            if place_axes is None:
+        except CrsError as exc:
+            if place_axes is None or exc.code == "CRS_NOT_3D":
                 raise
         else:
             if place_axes is not None and place_axes != derived:
