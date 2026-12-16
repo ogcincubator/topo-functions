@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "topo-encodings"
-version = "0.2.0"
-description = "Topo Feature to JSON-FG 1.0.0 (polyhedra) and per-face GeoJSON, from one strict traversal of solids, and both back to topology with an ingestion record; standard library only, pyproj optional"
+version = "0.3.0"
+description = "Topo Feature to JSON-FG 1.0.0 (polyhedra) and per-face GeoJSON, from one strict traversal of solids, and both back to topology with an ingestion record; standard library only, pyproj and rdflib optional"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -19,6 +19,8 @@ topo-ingest = "topo_encodings.cli:main_topo_ingest"
 [project.optional-dependencies]
 # The place CRS's axis order looked up from its URI (resolve_axes).
 crs = ["pyproj>=3.5"]
+# Closures: topology defined in Turtle or JSON-LD files (resolve_closure).
+rdf = ["rdflib>=6.0"]
 test = ["pytest>=7.0"]
 
 [tool.setuptools]

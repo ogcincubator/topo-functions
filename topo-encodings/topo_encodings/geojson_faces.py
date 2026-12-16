@@ -35,6 +35,7 @@ from __future__ import annotations
 import math
 from typing import Any, Callable, Mapping, Optional, Sequence
 
+from .closure import Closure, resolve_closure
 from .diagnostics import EncodingError, Problem
 from .jsonfg_write import point_quality
 from .orientation import PLACE_AXES, Crs, crs_uris, resolve_axes
@@ -65,6 +66,9 @@ def to_geojson_faces(
     name: Optional[str] = None,
     derived_from: Optional[Mapping[str, Any]] = None,
     check_orientation: bool = True,
+    closure: Optional[Closure] = None,
+    closure_crs: Optional[Crs] = None,
+    accept_rounded_closure: bool = False,
 ) -> dict[str, Any]:
     """The RFC 7946 FeatureCollection of faces for a Topo Feature document.
 
@@ -84,6 +88,11 @@ def to_geojson_faces(
     ``decimals`` rounds longitude and latitude, and height.
     ``check_orientation=False`` skips the shell orientation check, to encode a
     source whose defect should be shown rather than refused.
+    ``closure`` (a path, a glob pattern, or a list of either) gives RDF files that
+    define topology the document only references; it needs ``crs`` and ``closure_crs``,
+    which must be the same CRS, and rdflib (the ``rdf`` extra).
+    ``accept_rounded_closure=True`` takes coordinates that look rounded to seven
+    digits (see :mod:`topo_encodings.closure`).
     Raises :class:`EncodingError` when the document cannot be encoded.
     """
     if crs is not None:
@@ -102,7 +111,15 @@ def to_geojson_faces(
         )
     if heights is not None and heights != ELLIPSOIDAL_GEOMETRY:
         raise ValueError(f"heights must be {ELLIPSOIDAL_GEOMETRY!r}, not {heights!r}")
-    traversal = traverse(doc)
+    resolved = resolve_closure(
+        doc,
+        closure,
+        crs=crs,
+        closure_crs=closure_crs,
+        sources=("place",) if heights is None else ("place", "geometry"),
+        accept_rounded=accept_rounded_closure,
+    )
+    traversal = traverse(resolved)
     if not traversal.solids:
         raise EncodingError([Problem("NO_SOLIDS", "the document has no solids")])
     require_coordinates(traversal, "place")
