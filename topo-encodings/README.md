@@ -1,7 +1,8 @@
 # topo-encodings
 
 Topo Feature solids to JSON-FG 1.0.0 polyhedra and to per-face GeoJSON (RFC 7946), from one strict traversal of solids, shells, faces and rings, and both back to topology with an ingestion record.
-Standard library only: no runtime dependencies; pyproj, the optional `crs` extra, lets the writers take the `place` CRS's axis order from the CRS.
+Standard library only: no runtime dependencies.
+Two optional extras: `crs` (pyproj) lets the writers take the `place` CRS's axis order from the CRS, and `rdf` (rdflib) lets them read [closures](#closures).
 
 This is a second distribution in [`topo-functions`](../README.md), beside `topo-rdf-geojson`; `topo2geojson`'s outputs and `topo_validator` are unchanged by it.
 The mapping (what becomes what, what is lost, what is refused) is in [`docs/encodings.md`](docs/encodings.md).
@@ -57,6 +58,22 @@ Both writers check that every shell faces away from its solid's material; when e
 A CRS without a vertical axis is refused: solids need three dimensions.
 A document that cannot be encoded raises `EncodingError`, whose `problems` list every problem found, each with a stable `code`.
 
+### Closures
+
+A document may reference points, edges, rings, faces or shells that it does not define.
+Give the files that define them as `closure` (Turtle, JSON-LD or N-Triples; a path, a glob pattern or a list), with the `rdf` extra installed:
+
+```python
+jsonfg = to_jsonfg(doc, crs=crs, closure="fabric.jsonld", closure_crs=crs)
+```
+
+The output is the same as if the definitions were inline.
+An id defined differently in two sources is refused, and so is a closure in another CRS, which the caller states because neither file does.
+
+**Turtle written by rdflib rounds coordinates** to seven significant digits: a northing of 6471542.499 becomes 6471542.
+Such files are refused (`CLOSURE_ROUNDED`) unless `accept_rounded_closure=True`; JSON-LD, N-Triples and Turtle decimals keep every digit.
+See [`docs/encodings.md`](docs/encodings.md#closures).
+
 ### Reading JSON-FG and per-face GeoJSON
 
 ```python
@@ -86,8 +103,8 @@ The mapping, the refusals and the record's format are in [`docs/encodings.md`](d
 ```bash
 cd topo-encodings
 pip install -e ".[test]"
-python -m pytest              # the pyproj tests are skipped
-pip install -e ".[test,crs]"
+python -m pytest              # the pyproj and rdflib tests are skipped
+pip install -e ".[test,crs,rdf]"
 python -m pytest              # all of them
 ```
 

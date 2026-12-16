@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Sequence, Union
 
+from .closure import Closure, resolve_closure
 from .diagnostics import EncodingError, Problem
 from .orientation import Crs, crs_uris, resolve_axes
 from .orientation import check_orientation as _check_orientation
@@ -47,6 +48,9 @@ def to_jsonfg(
     name: Optional[str] = None,
     derived_from: Optional[Mapping[str, Any]] = None,
     check_orientation: bool = True,
+    closure: Optional[Closure] = None,
+    closure_crs: Optional[Crs] = None,
+    accept_rounded_closure: bool = False,
 ) -> dict[str, Any]:
     """The JSON-FG FeatureCollection for a Topo Feature document.
 
@@ -63,13 +67,26 @@ def to_jsonfg(
     should be shown.
     ``name`` defaults to the document's ``surveyTitle`` or ``name``; ``derived_from``,
     when given, is written as the collection's ``derivedFrom`` (provenance).
+    ``closure`` (a path, a glob pattern, or a list of either) gives RDF files that
+    define topology the document only references; it needs ``crs`` and ``closure_crs``,
+    which must be the same CRS, and rdflib (the ``rdf`` extra).
+    ``accept_rounded_closure=True`` takes coordinates that look rounded to seven
+    digits (see :mod:`topo_encodings.closure`).
     Raises :class:`EncodingError` when the document cannot be encoded.
     """
     coord_ref_sys = _coord_ref_sys(crs)
     to_enu = resolve_axes(place_axes, crs)
     if features not in FEATURES:
         raise ValueError(f"features must be one of {FEATURES}, not {features!r}")
-    traversal = traverse(doc)
+    resolved = resolve_closure(
+        doc,
+        closure,
+        crs=crs,
+        closure_crs=closure_crs,
+        sources=("place",),
+        accept_rounded=accept_rounded_closure,
+    )
+    traversal = traverse(resolved)
     if not traversal.solids:
         raise EncodingError([Problem("NO_SOLIDS", "the document has no solids")])
     require_coordinates(traversal, "place")

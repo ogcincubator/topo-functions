@@ -28,6 +28,14 @@ Each returns the encoding as a JSON string; a document that cannot be encoded ra
   from ``place`` can only be supplied by calling the library directly;
 - ``name``: as above.
 
+Both also take a closure (:mod:`topo_encodings.closure`; install the ``rdf`` extra):
+
+- ``ttl``: a Turtle, JSON-LD or N-Triples path, a glob pattern, or a list of either,
+  defining topology the document only references; a relative path is also looked for in
+  the host's working directory, as ``topo2geojson`` does;
+- ``closure_crs`` (required with ``ttl``): its ``place`` CRS, the same as ``crs``;
+- ``accept_rounded_closure``: ``true`` to take coordinates rounded to seven digits.
+
 The transforms always check orientation; only the library and the command line can
 turn the check off.
 """
@@ -37,6 +45,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
+from .closure import expand_paths
 from .geojson_faces import to_geojson_faces
 from .jsonfg_write import to_jsonfg
 
@@ -59,6 +68,21 @@ def _required(settings: Mapping[str, Any], key: str, transform: str) -> Any:
     return settings[key]
 
 
+def _closure(metadata: Any) -> dict[str, Any]:
+    settings = _settings(metadata)
+    ttl = settings.get("ttl") or []
+    context = getattr(metadata, "context", None)
+    bases = [getattr(context, n, None) for n in ("working_dir", "bblock_files_path")]
+    paths: list[str] = []
+    for entry in [ttl] if isinstance(ttl, str) else ttl:
+        paths += expand_paths(entry, bases) or [entry]
+    return {
+        "closure": paths,
+        "closure_crs": settings.get("closure_crs"),
+        "accept_rounded_closure": settings.get("accept_rounded_closure") is True,
+    }
+
+
 def dumps(encoding: Mapping[str, Any]) -> str:
     """The encoding as written by the transforms and the command line."""
     return json.dumps(encoding, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
@@ -78,6 +102,7 @@ class Topo2JsonFgTransform:
                 place_axes=settings.get("place_axes"),
                 features=settings.get("features", "per-solid"),
                 name=settings.get("name"),
+                **_closure(metadata),
             )
         )
 
@@ -97,5 +122,6 @@ class Topo2GeoJsonFacesTransform:
                 place_axes=settings.get("place_axes"),
                 heights=_required(settings, "heights", name),
                 name=settings.get("name"),
+                **_closure(metadata),
             )
         )

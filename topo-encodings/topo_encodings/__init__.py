@@ -1,7 +1,9 @@
 """Topo Feature encodings: a strict traversal of solids, writers to JSON-FG 1.0.0 and
 per-face GeoJSON (RFC 7946), and readers back to topology with an ingestion record.
-Standard library only; pyproj optional (the ``crs`` extra)."""
+Standard library only; pyproj (the ``crs`` extra) and rdflib (``rdf``, for closures)
+are optional."""
 
+from .closure import resolve_closure
 from .diagnostics import EncodingError, Problem
 from .geojson_faces import to_geojson_faces
 from .geojson_read import parse_geojson_faces, read_geojson_faces
@@ -35,6 +37,7 @@ __all__ = [
     "read_geojson_faces",
     "read_jsonfg",
     "require_coordinates",
+    "resolve_closure",
     "solids",
     "to_geojson_faces",
     "to_jsonfg",

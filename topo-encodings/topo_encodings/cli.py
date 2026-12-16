@@ -23,6 +23,7 @@ import json
 import sys
 from typing import Callable, Optional, Sequence
 
+from .closure import check_closure_arguments
 from .diagnostics import EncodingError
 from .geojson_faces import ELLIPSOIDAL_GEOMETRY, to_geojson_faces
 from .geojson_read import read_geojson_faces
@@ -48,6 +49,25 @@ def _common(parser: argparse.ArgumentParser) -> None:
         action="store_false",
         help="encode shells whose normals do not face away from the material",
     )
+    parser.add_argument(
+        "--closure",
+        action="append",
+        metavar="FILE",
+        help="Turtle, JSON-LD or N-Triples defining topology the document only "
+        "references (repeatable, glob patterns accepted); needs rdflib, --crs and "
+        "--closure-crs",
+    )
+    parser.add_argument(
+        "--closure-crs",
+        action="append",
+        metavar="URI",
+        help="the closure's place CRS, which must be --crs; repeat as for --crs",
+    )
+    parser.add_argument(
+        "--accept-rounded-closure",
+        action="store_true",
+        help="take closure coordinates that look rounded to seven digits",
+    )
 
 
 def _crs(parser: argparse.ArgumentParser, required: bool) -> None:
@@ -62,16 +82,30 @@ def _crs(parser: argparse.ArgumentParser, required: bool) -> None:
     )
 
 
+def _one_or_list(uris: Optional[list[str]]):
+    return uris[0] if uris and len(uris) == 1 else uris
+
+
 def _crs_value(args: argparse.Namespace):
-    if not args.crs:
-        return None
-    return args.crs[0] if len(args.crs) == 1 else args.crs
+    return _one_or_list(args.crs)
+
+
+def _closure(args: argparse.Namespace) -> dict:
+    return {
+        "closure": args.closure,
+        "closure_crs": _one_or_list(args.closure_crs),
+        "accept_rounded_closure": args.accept_rounded_closure,
+    }
 
 
 def _check_axes(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    """Exit 2, before reading the document, unless the axis order is known."""
+    """Exit 2, before reading the document, unless the axis order is known and any
+    closure is in the document's CRS."""
     try:
         resolve_axes(args.place_axes, _crs_value(args))
+        check_closure_arguments(
+            args.closure, _crs_value(args), _one_or_list(args.closure_crs)
+        )
     except ValueError as exc:
         parser.error(str(exc))
 
@@ -119,6 +153,7 @@ def topo2jsonfg(argv: Optional[Sequence[str]] = None) -> int:
             features=args.features,
             name=args.name,
             check_orientation=args.check_orientation,
+            **_closure(args),
         ),
     )
 
@@ -147,6 +182,7 @@ def topo2geojson_faces(argv: Optional[Sequence[str]] = None) -> int:
             heights=args.heights,
             name=args.name,
             check_orientation=args.check_orientation,
+            **_closure(args),
         ),
     )
 

@@ -31,8 +31,9 @@ jobs:
           python -m build
 
   test-topo-encodings:
-    # The second distribution in topo-encodings/ (standard library only; pyproj is
-    # the optional crs extra, so the tests run without it and then with it).
+    # The second distribution in topo-encodings/ (standard library only; pyproj
+    # and rdflib are the optional crs and rdf extras, so the tests run without them and
+    # then with them).
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -58,13 +59,13 @@ jobs:
           r = [x for x in m.requires('topo-encodings') or [] if 'extra ==' not in x];
           assert not r, r"
 
-      - name: Run tests without the crs extra
+      - name: Run tests without the extras
         run: pytest -v
 
-      - name: Install the crs extra (pyproj)
-        run: pip install ".[test,crs]"
+      - name: Install the crs and rdf extras (pyproj, rdflib)
+        run: pip install ".[test,crs,rdf]"
 
-      - name: Run tests with the crs extra
+      - name: Run tests with the extras
         run: pytest -v
 
       - name: Validate packaging (sdist + wheel build)
