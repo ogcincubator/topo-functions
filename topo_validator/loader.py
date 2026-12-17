@@ -735,6 +735,13 @@ def _resolve_solid_shells(
     builds the flattened face id and orientation collections used by legacy
     solid validation rules.
 
+    The orientation of each shell reference is composed into the shell's face
+    orientations: "-" reverses every face. A shell is stored outward from the
+    region it encloses and a void is referenced with "-", so each resolved
+    shell is in the solid's frame, with normals pointing away from the solid's
+    material, which is what TR-25 and TR-26 check. A missing or invalid
+    orientation is read as "+", as it is for a shell's own members.
+
     Args:
         raw_shell_refs: Raw shell reference objects from a CSDM solid topology.
         shell_map: Shell records keyed by CSDM "shell" feature id.
@@ -759,11 +766,19 @@ def _resolve_solid_shells(
         if shell is None:
             continue
 
+        raw_orientation = shell_ref.get("orientation", "+")
+        shell_orientation: Orientation = (
+            raw_orientation if raw_orientation in {"+", "-"} else "+"
+        )
+
         shell_type: ShellType = "outer" if shell_index == 0 else "inner"
         resolved_shell: Shell = {
             "type": shell_type,
             "faces": list(shell["faces"]),
-            "face_orientations": shell["face_orientations"].copy(),
+            "face_orientations": {
+                face_id: _compose_orientations(shell_orientation, face_orientation)
+                for face_id, face_orientation in shell["face_orientations"].items()
+            },
         }
 
         shells.append(resolved_shell)
