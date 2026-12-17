@@ -277,12 +277,13 @@ Solids that are effectively flat in one or more directions (slivers) are numeric
 
 #### TR-25 — ShellOrientation
 **Function:** `validate_shell_orientation(data, tol=1e-9)`
-**Error code:** `SHELL_ORIENTATION_REVERSED`
-The outer shell of every solid must have outward-facing face normals (right-hand winding relative to the exterior).
-The signed volume of the solid is computed via the divergence theorem — `V = (1/6) · Σ v0 · (v1 × v2)` over all fan-triangulated face polygons.  
-A positive result means outward normals; a negative result means the winding is reversed.
+**Error codes:** `SHELL_ORIENTATION_REVERSED` (outer shell), `INNER_SHELL_ORIENTATION_REVERSED` (void)
+In the solid, every shell's face normals must point away from the solid's material (right-hand winding): outward for the outer shell, into the void for an inner shell.
+A solid's first shell is its outer shell; any others are voids.
+Each shell is evaluated in the solid's frame: the orientation on the solid's reference to the shell is composed with the shell's own face orientations, so `-` reverses every face. A void is therefore stored with its normals pointing out of the void and referenced with `-`; a void stored with its normals already pointing into the void and also referenced with `-` is reversed twice and is reported.
+The signed volume of each shell is computed via the divergence theorem — `V = (1/6) · Σ v0 · (v1 × v2)` over all fan-triangulated face polygons.  
+The outer shell's must be positive and a void's negative; the opposite sign means the winding is reversed.
 This rule is distinct from `TR-07` (which checks the *declared* volume field) and `TR-19` (which checks AABB dimensions).
-Note: the current data model does not distinguish inner shells (voids) from the outer shell within a single solid record; this rule treats all faces as belonging to one outer shell.
 This test applies to geometries intended to represent a closed solid shell.
 In the 3D CSDM, boundary faces are orientable, and orientation carries topological meaning because it distinguishes the inward/outward role of the face relative to connected solids.
 The signed-volume check is an implementation method for testing whether the shell orientation is consistent; it is not itself the source of the topological concept.

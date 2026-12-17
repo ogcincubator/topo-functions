@@ -48,6 +48,7 @@ from topo_rdf_common import feature_uris as _feature_uris
 from topo_rdf_common import load_graph as _load_graph
 from topo_rdf_common import qname_fn as _qname_fn
 
+from .loader import _ORIENTATION_FLIP
 from .model import Curve, Point, Ring, RingMember, Shell, Solid, Surface, TopologyData
 
 _TOPO_EDGE = TOPO.Edge
@@ -130,11 +131,20 @@ class _RdfTopologyBuilder(RdfTopologyWalker):
         shells: list[Shell] = []
         all_faces: list[str] = []
         all_orientations: dict[str, str] = {}
-        for index, (_orient, shell_uri) in enumerate(self._directed_refs(shells_node)):
+        for index, (shell_orient, shell_uri) in enumerate(
+            self._directed_refs(shells_node)
+        ):
             shell_topo = self.g.value(shell_uri, GEOJSON.topology)
             if shell_topo is None:
                 continue
             faces, orientations = self._shell_faces(shell_topo)
+            if shell_orient == "-":
+                # "-" reverses the whole shell, putting a void in the solid's
+                # frame, as loader._resolve_solid_shells does.
+                orientations = {
+                    face_id: _ORIENTATION_FLIP.get(orient, orient)
+                    for face_id, orient in orientations.items()
+                }
             shell_type = "outer" if index == 0 else "inner"
             shells.append({"type": shell_type, "faces": faces, "face_orientations": orientations})
             all_faces.extend(faces)
