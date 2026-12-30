@@ -1,0 +1,360 @@
+{
+  "@context": {
+    "vocabs": "https://linked.data.gov.au/def/csdm/",
+    "wa-surveypoint-purpose": "https://linked.data.gov.au/def/csdm/wa-surveypoint-purpose/",
+    "wa-survey-purpose": "https://linked.data.gov.au/def/csdm/wa-survey-purpose/",
+    "wa-survey-type": "https://linked.data.gov.au/def/csdm/wa-survey-type/",
+    "wa-procedure-used": "https://linked.data.gov.au/def/csdm/wa-procedure-used/",
+    "wa-survey-documentation-type": "https://linked.data.gov.au/def/csdm/wa-survey-documentation-type/",
+    "wa-annotation-role": "https://linked.data.gov.au/def/csdm/wa-annotation/",
+    "wa-parcel-purpose": "https://linked.data.gov.au/def/csdm/wa-parcel-purpose/",
+    "wa-parcel-type": "https://linked.data.gov.au/def/csdm/wa-parcel-type/",
+    "wa-parcel-state": "https://linked.data.gov.au/def/csdm/wa-parcel-state/",
+    "wa-nonprimary-parcel-type": "https://linked.data.gov.au/def/csdm/wa-secondary-parcel-type/",
+    "wa-monument-form": "https://linked.data.gov.au/def/csdm/wa-monument-form/",
+    "wa-monument-condition": "https://linked.data.gov.au/def/csdm/wa-monument-condition/",
+    "wa-monument-state": "https://linked.data.gov.au/def/csdm/wa-monument-state/",
+    "wa-vector-purpose": "https://linked.data.gov.au/def/csdm/wa-vector-purpose/",
+    "wa-vector-type": "https://linked.data.gov.au/def/csdm/wa-vector-type/",
+    "wa-secondary-parcel-purpose": "https://linked.data.gov.au/def/csdm/wa-secondary-parcel-purpose/",
+    "wa-secondary-parcel-type": "https://linked.data.gov.au/def/csdm/wa-secondary-parcel-type/",
+    "wa-secondary-purpose": "https://linked.data.gov.au/def/csdm/wa-secondary-purpose/",
+    "wa-interest-type": "https://linked.data.gov.au/def/csdm/wa-interest-type/",
+    "wa-interest": "https://linked.data.gov.au/def/csdm/wa-interest/",
+    "wa-locality": "https://linked.data.gov.au/def/csdm/wa-locality/",
+    "wa-local-government": "https://linked.data.gov.au/def/csdm/wa-local-government/",
+    "registered-surveyors": "https://wa.gov.au/surveyors/",
+    "foaf": "https://xmlns.com/foaf/0.1/",
+    "activityType": "@type"
+  },
+  "id": "uuid:2c3dbfad-aa78-4ff1-8ef3-4022e7d5eeec",
+  "name": "DP 12346",
+  "description": "Cube test for Solid Validation",
+  "type": "FeatureCollection",
+  "featureType": "CSD",
+  "tenureType": "wa-parcel-type:freehold",
+  "planType": "wa-survey-type:deposited-plan",
+  "purpose": "wa-survey-purpose:subdivision",
+  "surveyType": "wa-survey-type:SSA",
+  "time": {
+    "date": "2026-04-22"
+  },
+  "horizontalCRS": "epsg:7850",
+  "verticalCRS": "epsg:5711",
+  "bearingRotation": 0.0,
+  "surveyTitle": "Cube",
+  "adminUnit": [],
+  "hasProvenance": [],
+  "wasGeneratedBy": {
+    "id": "uuid:ac0fb45d-1cde-4a9d-9f69-8b9f19f9b9b9",
+    "endedAtTime": "2026-05-08T04:57:21.733214+00:00"
+  },
+  "features": [],
+  "referencedCSDs": [],
+  "points": [
+    {
+      "id": "uuid:b099409d-51cc-47a5-8bbb-ce8f8872643b",
+      "type": "FeatureCollection",
+      "featureType": "CadastralMark",
+      "features": [
+        {
+          "id": "uuid:5ea43aac-1f62-4d89-9750-429a522242f7",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99419160999591,
+              -31.88795465588693,
+              -28.786
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404878.496,
+              6471542.499,
+              2.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        },
+        {
+          "id": "uuid:e2dada34-29b6-4e51-8911-ad5199d7fc25",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99419062965137,
+              -31.888044843628364,
+              -28.786
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404878.496,
+              6471532.501,
+              2.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        },
+        {
+          "id": "uuid:136e9f4f-4652-423d-ba35-4fb81c59a5c8",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99408493587124,
+              -31.88804400722897,
+              -28.787
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404868.499,
+              6471532.501,
+              2.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        },
+        {
+          "id": "uuid:89fbbae7-a5a3-4539-acfe-cf6bd02115db",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99408591631878,
+              -31.887953819490452,
+              -28.787
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404868.499,
+              6471542.499,
+              2.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        },
+        {
+          "id": "uuid:eb21daac-f715-4985-b298-a02e29143b46",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99419160999591,
+              -31.88795465588693,
+              -18.786
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404878.496,
+              6471542.499,
+              12.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        },
+        {
+          "id": "uuid:74e9be6d-8c3d-4474-a239-5a0fa8025269",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99419062965137,
+              -31.888044843628364,
+              -18.786
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404878.496,
+              6471532.501,
+              12.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        },
+        {
+          "id": "uuid:f924f074-3dd5-430e-a3f9-4af9d60c98e3",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99408591631878,
+              -31.887953819490452,
+              -18.787
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404868.499,
+              6471542.499,
+              12.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        },
+        {
+          "id": "uuid:bd14602d-819d-4f21-8068-c0292c964133",
+          "type": "Feature",
+          "featureType": "BoundaryMark",
+          "time": "2026-05-08T04:57:21.731215+00:00",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              115.99408493587124,
+              -31.88804400722897,
+              -18.787
+            ]
+          },
+          "place": {
+            "type": "Point",
+            "coordinates": [
+              404868.499,
+              6471532.501,
+              12.5
+            ]
+          },
+          "properties": {
+            "purpose": "wa-surveypoint-purpose:boundary",
+            "ptQualityMeasure": 0.1,
+            "comment": null,
+            "monumentedBy": {
+              "form": "wa-monument-form:cadastral-point-unmarked",
+              "condition": "wa-monument-condition:ok",
+              "state": "wa-monument-state:unmarked"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "parcels": [],
+  "edges": [
+    {
+      "id": "uuid:f4aafb64-0512-46e6-aad9-d39ef1255674",
+      "type": "FeatureCollection",
+      "featureType": "Edge",
+      "features": [
+        {
+          "id": "uuid:3af6ffd3-355f-48a4-badf-dcc136d547f3",
+          "type": "Feature",
+          "geometry": null,
+          "topology": {
+            "type": "Edge",
+            "references": [
+              "uuid:5ea43aac-1f62-4d89-9750-429a522242f7",
+              "uuid:00000000-0000-0000-0000-000000000000"
+            ]
+          },
+          "properties": {
+            "vectorPurpose": "wa-vector-purpose:3D-Construct",
+            "comment": null,
+            "length": 9.998
+          }
+        }
+      ]
+    }
+  ],
+  "rings": [],
+  "faces": [],
+  "shells": [],
+  "solids": [],
+  "supportingDocuments": [],
+  "annotations": [],
+  "statistics": {
+    "point_count": 8,
+    "edge_count": 1,
+    "ring_count": 0,
+    "face_count": 0,
+    "shell_count": 0,
+    "solid_count": 0
+  }
+}
