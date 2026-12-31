@@ -129,7 +129,7 @@ def test_faces_only_dataset_skips_shell_and_solid_rules_without_false_failures(u
 
     assert _rule_ids(issues) == {
         "TR-06", "TR-18",                                          # CC-04
-        "TR-07", "TR-19", "TR-24", "TR-25", "TR-26", "TR-27",      # CC-05
+        "TR-07", "TR-19", "TR-24", "TR-25", "TR-26", "TR-27", "TR-30",  # CC-05
         "TR-08", "TR-10",                                          # CC-06
         "TR-09", "TR-20", "TR-21",                                 # CC-07
         "TR-28", "TR-29",                                          # declared parcel-relationship checks

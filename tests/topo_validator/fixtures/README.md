@@ -16,5 +16,11 @@ These five are scripted changes to topo-feature's `cube.json`
 | `tr27-flipped-face-fail.json` | One face is reversed in the shell; the declared volume is 666.333 m³. |
 | `tr27-flipped-opposite-faces-fail.json` | Two opposite faces are reversed in the shell; the declared volume is 333.167 m³. |
 
+One more is a scripted change to `cube-with-void.json` from the same commit and folder:
+
+| File | Change to the cube with a void |
+| :- | :- |
+| `tr30-void-outside-fail.json` | The void shell's points are moved 20 m east, outside the outer shell. |
+
 The declared volumes match what the changed topology gives, so that TR-26 does not also fail.
 The other `tr*-fail.json` files are copies of topo-feature's tests of the same names.

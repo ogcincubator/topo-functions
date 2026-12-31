@@ -32,7 +32,7 @@ def _refs(ids, orientation):
     return [{"ref": i, "orientation": orientation} for i in ids]
 
 
-def _csdm(outer, void) -> dict[str, Any]:
+def _csdm(outer, void, void_cube=VOID) -> dict[str, Any]:
     """Return the solid as CSDM JSON.
 
     Args:
@@ -40,6 +40,7 @@ def _csdm(outer, void) -> dict[str, Any]:
         void: The same pair for the void. ``cube_data``'s faces point outward, so
             "+" stores a shell outward from the region it encloses. A shell
             orientation of None leaves the member out.
+        void_cube: The void's own ``cube_data``.
     """
 
     def feature(feature_id, **topology):
@@ -51,7 +52,7 @@ def _csdm(outer, void) -> dict[str, Any]:
     solid_refs = []
     for name, cube, (faces, shell) in (
         ("ex:outer", OUTER, outer),
-        ("ex:void", VOID, void),
+        ("ex:void", void_cube, void),
     ):
         for point in cube["points"]:
             collections["points"].append(
