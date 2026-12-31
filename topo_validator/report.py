@@ -240,7 +240,7 @@ RULE_CHECKS: tuple[RuleCheck, ...] = (
         CURVE_RULES_CLASS,
         {"CURVE_INTERSECTION_NOT_AT_NODE"},
     ),
-    rule_check("TR-22", "CurveOrientation", CURVE_RULES_CLASS, {"CURVE_REPEATED_IN_RING"}),
+    rule_check("TR-22", "CurveNoRepeatInRing", CURVE_RULES_CLASS, {"CURVE_REPEATED_IN_RING"}),
 
     rule_check("TR-04", "SurfaceClosedRing", SURFACE_RULES_CLASS, {"SURFACE_RING_NOT_CLOSED"}),
     rule_check("TR-05", "SharedSurfaceEdges", SURFACE_RULES_CLASS, {"SHARED_EDGE_SAME_ORIENTATION"}),
