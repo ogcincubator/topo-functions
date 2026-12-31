@@ -254,8 +254,11 @@ A count other than 2 means the shell has a gap or a hole.
 **Function:** `validate_shell_closure(data)`
 **Error code:** `SHELL_NOT_CLOSED`
 Every shell must be a closed, consistently oriented surface.
-Applies the divergence theorem to a constant field: the oriented area vectors of a closed, consistently wound surface sum to zero, so a non-zero residual is either the area of a hole or the area of a region double-covered by a reversed face.
+Two tests, either of which fails the shell.
+First, every directed edge must be walked as often one way as the other, since on a closed, consistently wound surface each edge is walked once forward by one face and once backward by its neighbour.
+Second, the divergence theorem applied to a constant field: the oriented area vectors of a closed, consistently wound surface sum to zero, so a non-zero residual is either the area of a hole or the area of a region double-covered by a reversed face.
 The residual is compared against a tolerance relative to the shell's own total surface area (`1e-6`), with an absolute floor (`1e-9`) so a tiny shell isn't held to a bound below double precision.
+The area test alone is not enough, because the vectors of several defects can cancel: a box with two opposite faces both missing, or both reversed, leaves no residual.
 This rule closes a gap left by the other shell/solid rules: `TR-06` counts curve references without regard to direction, so two faces walking a shared edge the *same* way still satisfy it; `TR-25` tests only the *sign* of the volume integral and `TR-26` only its *magnitude* — both presume closure, so an open shell reaches them as a strange number rather than as a closure error. A solid with two coplanar faces of opposing normals can pass all of TR-06/TR-25/TR-26 while enclosing nothing well-defined; TR-27 is what catches that case (e.g. a reversed face surviving a modelling tool's own "solid" check, which validates edge counts rather than consistent face orientation).
 Runs before the CC-05 volume rules, since neither TR-25's sign nor TR-26's magnitude means anything over a surface with a hole in it.
 
@@ -293,7 +296,8 @@ The signed-volume check is an implementation method for testing whether the shel
 **Error code:** `DECLARED_VOLUME_MISMATCH`
 A solid's declared volume must match the volume its own topology encloses.
 The declared value is typically derived by the producer from published face areas and face normals via the divergence theorem's z-integral; this rule independently recomputes the enclosed volume from the points and rings alone (summing each shell's *signed* volume before taking the absolute value, so a void's negative contribution correctly subtracts from the outer shell's), so an error in any of the underlying geometry inputs shows up as a mismatch rather than cancelling out.
-Solids whose topology encloses no volume are skipped — their geometry is degenerate/unusable and other rules in this class (`TR-07`, `TR-24`, `TR-25`) report that instead.
+Solids whose topology encloses no volume are skipped — their geometry is degenerate/unusable, which is for other rules to report (for example `TR-27` for a shell that is not closed, `TR-16` for two faces on the same edges).
+A solid encloses no volume when the volume is at most `1e-6` m over its surface area: round-off, which grows with the area, rarely leaves exactly zero.
 The tolerance is relative (`0.2%` of the enclosed volume) for solids large enough that coordinate rounding is negligible, with an absolute floor (`0.02` m³) for small solids — rounding of published coordinates perturbs the integral by an amount set by the solid's own dimensions, not by its volume, so a purely relative bound would be unreasonably tight on a small solid.
 This rule is distinct from `TR-07` (which only checks that the declared volume is positive) and `TR-25` (which checks only the *sign*, not the magnitude, of the volume integral).
 
