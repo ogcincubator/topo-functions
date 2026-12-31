@@ -9,8 +9,11 @@ orientation.
 
 from __future__ import annotations
 
+import math
+
 from ..geometry import (
     point_coordinates,
+    polygon_area_vector,
     segments_intersect_3d,
     shell_polygons,
     signed_volume_of_polygons,
@@ -41,6 +44,14 @@ INNER_SHELL_REVERSED_CODE = "INNER_SHELL_ORIENTATION_REVERSED"
 DECLARED_VOLUME_MISMATCH_CODE = "DECLARED_VOLUME_MISMATCH"
 DECLARED_VOLUME_RELATIVE_TOLERANCE = 0.002
 DECLARED_VOLUME_ABSOLUTE_TOLERANCE = 0.02
+
+# TR-26 treats a solid as enclosing nothing when its volume is at most this
+# thickness, in metres, over its surface area.  A solid that encloses nothing
+# rarely integrates to exactly zero: the round-off grows with its area (under
+# 1e-10 m of thickness at projected coordinates).  A bound on the volume itself
+# would have to be too large for a small solid or too small for a large one; a
+# 5 mm cube, the smallest that TR-12 allows, is 8e-4 m on this measure.
+EMPTY_SOLID_THICKNESS = 1e-6
 
 SolidSegment = tuple[int, list[float], list[float]]
 SolidIntersection = tuple[SolidSegment, SolidSegment]
@@ -385,6 +396,15 @@ def _declared_volume_mismatch_issue(
     )
 
 
+def _surface_area(polygons: list[list[list[float]]]) -> float:
+    """Return the total area of a set of polygons."""
+    return sum(
+        math.hypot(*polygon_area_vector(poly)) / 2.0
+        for poly in polygons
+        if len(poly) >= 3
+    )
+
+
 def validate_declared_volume_matches_topology(data: TopologyData) -> list[Issue]:
     """
     TR-26: a solid's declared volume must match the volume of its own topology.
@@ -396,8 +416,9 @@ def validate_declared_volume_matches_topology(data: TopologyData) -> list[Issue]
 
     Shell contributions are summed *signed* before the absolute value is taken,
     so a void's negative contribution subtracts from the outer shell rather than
-    inflating the total. Solids whose topology encloses no volume are skipped:
-    their geometry is unusable and other rules in this class report that.
+    inflating the total. Solids whose topology encloses no volume, to within
+    round-off (``EMPTY_SOLID_THICKNESS``), are skipped: their geometry is
+    unusable and other rules report that.
     """
     indexes = build_indexes(data)
     surfaces = indexes["surfaces"]
@@ -410,13 +431,14 @@ def validate_declared_volume_matches_topology(data: TopologyData) -> list[Issue]
         solid_id = solid["id"]
 
         signed_volume = 0.0
+        surface_area = 0.0
         for shell in solid_shells(solid):
-            signed_volume += signed_volume_of_polygons(
-                shell_polygons(shell, surfaces, curves, points)
-            )
+            polygons = shell_polygons(shell, surfaces, curves, points)
+            signed_volume += signed_volume_of_polygons(polygons)
+            surface_area += _surface_area(polygons)
 
         expected = abs(signed_volume)
-        if expected == 0.0:
+        if expected <= EMPTY_SOLID_THICKNESS * surface_area:
             continue
 
         # Relative for solids large enough that rounding is negligible,

@@ -252,11 +252,11 @@ def _shell_not_closed_issue(
     return err(
         SHELL_NOT_CLOSED_CODE,
         f"Solid {solid_id} {shell_type} shell is not a closed, consistently "
-        f"oriented surface: oriented face areas leave a residual of "
-        f"{residual:.3f} m² against a total area of {total_area:.3f} m² "
-        f"(tolerance {tolerance:.3g} m²). {len(unmatched)} directed edge(s) "
-        f"have no reverse twin, across {len(offending_faces)} face(s). Most "
-        f"likely a reversed or internal face in the source model.",
+        f"oriented surface: {len(unmatched)} directed edge(s) have no reverse "
+        f"twin, across {len(offending_faces)} face(s), and oriented face areas "
+        f"leave a residual of {residual:.3f} m² against a total area of "
+        f"{total_area:.3f} m² (tolerance {tolerance:.3g} m²). Most likely a "
+        f"missing, reversed or internal face in the source model.",
         object_id=solid_id,
         extra={
             "shell_index": shell_index,
@@ -281,10 +281,16 @@ def validate_shell_closure(data: TopologyData) -> list[Issue]:
     TR-27: every shell must be a closed, consistently oriented surface.
 
     A shell bounds a volume only if its faces form a watertight surface whose
-    normals all point the same way out of it.  The test is the divergence
-    theorem applied to a constant field: the oriented area vectors of a closed
-    surface sum to zero, so any non-zero residual is the area of the hole — or
-    of the region a reversed face is covering twice.
+    normals all point the same way out of it.  Two tests, either of which
+    fails the shell:
+
+    - Edges: each directed edge is walked as often one way as the other.
+    - Areas: the divergence theorem applied to a constant field.  The oriented
+      area vectors of a closed surface sum to zero, so any non-zero residual is
+      the area of the hole — or of the region a reversed face covers twice.
+
+    The areas alone are not enough: the vectors of several defects can cancel,
+    as when two opposite faces of a box are both missing or both reversed.
 
     Why this is not already covered
     -------------------------------
@@ -302,8 +308,8 @@ def validate_shell_closure(data: TopologyData) -> list[Issue]:
     require consistent face orientation, so the defect survives the modelling
     checks.
 
-    Mirrors TR-27 in the test suite's independent validator; the two engines
-    must agree, so the tolerance is defined the same way in both.
+    Mirrors TR-27 in the test suite's independent validator; the area tolerance
+    is defined the same way in both.
     """
     indexes = build_indexes(data)
     surfaces = indexes["surfaces"]
@@ -325,7 +331,8 @@ def validate_shell_closure(data: TopologyData) -> list[Issue]:
                 SHELL_CLOSURE_ABSOLUTE_TOLERANCE,
                 SHELL_CLOSURE_RELATIVE_TOLERANCE * total_area,
             )
-            if residual <= tolerance:
+            unmatched = _unmatched_directed_edges(shell, surfaces, curves, points)
+            if residual <= tolerance and not unmatched:
                 continue
 
             issues.append(
@@ -336,7 +343,7 @@ def validate_shell_closure(data: TopologyData) -> list[Issue]:
                     residual,
                     total_area,
                     tolerance,
-                    _unmatched_directed_edges(shell, surfaces, curves, points),
+                    unmatched,
                 )
             )
 
