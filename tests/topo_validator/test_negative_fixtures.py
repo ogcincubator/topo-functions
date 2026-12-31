@@ -81,6 +81,8 @@ EXPECTED_CODES = {
     "tr27-flipped-face-fail.json": {"SHELL_NOT_CLOSED"},
     # Two opposite faces reversed: the area vectors cancel; the edges do not match.
     "tr27-flipped-opposite-faces-fail.json": {"SHELL_NOT_CLOSED"},
+    # The void shell is 20 m east of the solid; both shells are sound on their own.
+    "tr30-void-outside-fail.json": {"VOID_NOT_CONTAINED"},
 }
 
 

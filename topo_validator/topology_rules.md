@@ -73,6 +73,7 @@ Rules marked **✅ TR-##** have a corresponding validator function and unit test
 | 25 |                              | Minimum thickness                | Avoid sliver solids (thin AABB in any axis)                                                                                                                                                             | ✅ TR-19                                               |
 | 26 |                              | Shell orientation                | Outer shell outward, inner shells inward                                                                                                                                                                | ✅ TR-25                                               |
 | 27 |                              | Declared volume consistency      | A solid's declared volume must match the volume its own topology encloses                                                                                                                              | ✅ TR-26                                               |
+| 27a |                              | Void containment                 | Every void shell must lie inside the outer shell of its solid                                                                                                                                          | ✅ TR-30                                               |
 | 28 | **Solid Relationship Rules** | Shared boundary consistency      | Adjacent solids share a common face                                                                                                                                                                     | ✅ TR-10                                               |
 | 29 |                              | Face adjacency limit             | Face adjacent to at most one neighbour solid                                                                                                                                                            | ✅ TR-10                                               |
 | 30 |                              | No overlapping solids            | Solids shall not overlap                                                                                                                                                                                | ✅ TR-08                                               |
@@ -87,7 +88,7 @@ Rules marked **✅ TR-##** have a corresponding validator function and unit test
 
 ## Implemented Rules — Detail
 
-The following twenty-nine rules are fully implemented (TR-28/TR-29 in `conformance/cc07_containment.py`, invoked directly by `validator.validate_topology` rather than via a conformance class's own `validate()` — see the 2D data note above and their own entries below for why) and tested under `tests/topo_validator/` in this repository.
+The following thirty rules are fully implemented (TR-28/TR-29 in `conformance/cc07_containment.py`, invoked directly by `validator.validate_topology` rather than via a conformance class's own `validate()` — see the 2D data note above and their own entries below for why) and tested under `tests/topo_validator/` in this repository.
 
 ### Point Rules
 
@@ -301,6 +302,17 @@ A solid encloses no volume when the volume is at most `1e-6` m over its surface 
 The tolerance is relative (`0.2%` of the enclosed volume) for solids large enough that coordinate rounding is negligible, with an absolute floor (`0.02` m³) for small solids — rounding of published coordinates perturbs the integral by an amount set by the solid's own dimensions, not by its volume, so a purely relative bound would be unreasonably tight on a small solid.
 This rule is distinct from `TR-07` (which only checks that the declared volume is positive) and `TR-25` (which checks only the *sign*, not the magnitude, of the volume integral).
 
+#### TR-30 — VoidContainment
+**Function:** `validate_void_containment(data, tol=1e-3)`
+**Error code:** `VOID_NOT_CONTAINED`
+Every void shell must lie inside the outer shell of its solid.
+A void is a cavity within the solid; JSON-FG 1.0 (OGC 21-045r1, `/req/polyhedra/valid-geometry`) also requires a polyhedron's inner shells to lie inside its outer shell.
+No other rule sees a void in the wrong place, because each shell can be closed and correctly oriented on its own, and the enclosed volume is the same wherever the void lies.
+A void is reported when any of its vertices, or any stretch of its edges, is outside the outer shell. The test is the one `TR-09` uses, so it holds for concave outer shells.
+A point on the outer shell, to within `tol`, is not outside it, so a void that only touches the outer shell is not reported.
+A solid whose outer shell is not closed is skipped, because it has no inside to test against; `TR-27` reports it.
+Not detected: voids that intersect each other, and a void whose vertices and edges are all inside the outer shell while one of its faces is pierced by a recess in that shell.
+
 ---
 
 ### Solid Relationship Rules
@@ -447,7 +459,7 @@ This section describes only files and modules that exist in this repository. It 
 {"code": str, "severity": "error"|"warning", "message": str,
  "object_id": str|None, "path": str|None, "extra": dict}
 ```
-The top-level entry point `validate_topology(data, tol={})` (in `validator.py`) runs all twenty-nine rules and returns the combined issue list.
+The top-level entry point `validate_topology(data, tol={})` (in `validator.py`) runs all thirty rules and returns the combined issue list.
 Optional tolerance overrides: `"point"` (TR-01), `"volume"` (TR-07), `"length"` (TR-12), `"thickness"` (TR-19).
 
 **Key geometry helper — `segments_intersect_3d`** (`topo_validator/geometry.py`)

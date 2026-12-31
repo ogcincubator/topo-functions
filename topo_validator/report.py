@@ -271,6 +271,7 @@ RULE_CHECKS: tuple[RuleCheck, ...] = (
         SOLID_RULES_CLASS,
         {"DECLARED_VOLUME_MISMATCH"},
     ),
+    rule_check("TR-30", "VoidContainment", SOLID_RULES_CLASS, {"VOID_NOT_CONTAINED"}),
 
     rule_check("TR-08", "NoSolidOverlap", SOLID_RELATIONSHIP_RULES_CLASS, {"SOLID_OVERLAP"}),
     rule_check("TR-10", "SharedSolidFace", SOLID_RELATIONSHIP_RULES_CLASS, {"FACE_ADJACENCY_LIMIT_EXCEEDED"}),

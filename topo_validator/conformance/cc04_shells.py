@@ -236,6 +236,16 @@ def _unmatched_directed_edges(
     return unmatched
 
 
+def shell_edges_match(
+    shell: Shell,
+    surfaces: dict[str, Surface],
+    curves: dict[str, Curve],
+    points: dict[str, Point],
+) -> bool:
+    """Return whether every directed edge of *shell* has a reverse twin."""
+    return not _unmatched_directed_edges(shell, surfaces, curves, points)
+
+
 def _shell_not_closed_issue(
     solid_id: str,
     shell_index: int,

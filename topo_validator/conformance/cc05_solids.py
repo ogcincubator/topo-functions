@@ -3,8 +3,8 @@
 """Conformance checks for CC-05 solid topology.
 
 This module validates solid-level topology rules for a `TopologyData` instance,
-including positive volume, minimum thickness, self-intersection, and shell
-orientation.
+including positive volume, minimum thickness, self-intersection, shell
+orientation, declared volume, and void containment.
 """
 
 from __future__ import annotations
@@ -26,15 +26,24 @@ from ..model import (
     Shell,
     ShellType,
     Solid,
+    TOLERANCE_GEOMETRY,
     Tolerances,
     TopologyData,
     build_indexes,
     err,
 )
 
+from ..solid_geometry import (
+    boundary_escapes_solid,
+    face_edges,
+    solid_face_geometries,
+)
+
+from .cc04_shells import shell_edges_match
+
 CONFORMANCE_CLASS_ID = "CC-05"
 CONFORMANCE_CLASS_NAME = "Solid topology"
-RULE_IDS = ["TR-07", "TR-19", "TR-24", "TR-25", "TR-26"]
+RULE_IDS = ["TR-07", "TR-19", "TR-24", "TR-25", "TR-26", "TR-30"]
 
 ZERO_OR_NEGATIVE_VOLUME_CODE = "ZERO_OR_NEGATIVE_VOLUME"
 SOLID_BELOW_MINIMUM_THICKNESS = "SOLID_BELOW_MINIMUM_THICKNESS"
@@ -42,6 +51,7 @@ OUTER_SHELL_TYPE: ShellType = "outer"
 OUTER_SHELL_REVERSED_CODE = "SHELL_ORIENTATION_REVERSED"
 INNER_SHELL_REVERSED_CODE = "INNER_SHELL_ORIENTATION_REVERSED"
 DECLARED_VOLUME_MISMATCH_CODE = "DECLARED_VOLUME_MISMATCH"
+VOID_NOT_CONTAINED_CODE = "VOID_NOT_CONTAINED"
 DECLARED_VOLUME_RELATIVE_TOLERANCE = 0.002
 DECLARED_VOLUME_ABSOLUTE_TOLERANCE = 0.02
 
@@ -465,6 +475,91 @@ def validate_declared_volume_matches_topology(data: TopologyData) -> list[Issue]
     return issues
 
 
+# ---------------------------------------------------------------------------
+# TR-30  Void containment
+# ---------------------------------------------------------------------------
+
+
+def _void_not_contained_issue(
+    solid_id: str,
+    shell_index: int,
+    void_face_ids: list[str],
+) -> Issue:
+    """Create a TR-30 issue for a void that is not inside the outer shell."""
+    return err(
+        VOID_NOT_CONTAINED_CODE,
+        f"Solid {solid_id} void shell (shell {shell_index}) is not inside the "
+        f"solid's outer shell: part of the void's boundary is outside it",
+        object_id=solid_id,
+        extra={"shell_index": shell_index, "void_face_ids": void_face_ids},
+    )
+
+
+def validate_void_containment(
+    data: TopologyData,
+    tol: float = TOLERANCE_GEOMETRY,
+) -> list[Issue]:
+    """
+    TR-30: a solid's void shells must lie inside its outer shell.
+
+    A void is a cavity within the solid, so a void with any vertex or stretch of
+    edge outside the outer shell is not one.  No other rule sees this: each shell
+    can be closed and correctly oriented on its own, and the volume is the same
+    wherever the void lies.
+
+    The test is TR-09's (``boundary_escapes_solid``), so it is exact for concave
+    outer shells.  A point on the outer shell, to within *tol*, is not outside
+    it, so a void that only touches the outer shell is not reported.
+
+    A solid whose outer shell is not closed is skipped: it has no inside to test
+    against, and TR-27 reports it.  Voids that intersect one another, and a void
+    whose edges are all inside while a recess of the outer shell pierces one of
+    its faces, are not detected.
+    """
+    indexes = build_indexes(data)
+    surfaces = indexes["surfaces"]
+    curves = indexes["curves"]
+    points = indexes["points"]
+
+    issues: list[Issue] = []
+
+    for solid in data.get("solids", []):
+        shells = solid_shells(solid)
+        outer_shells = [
+            s for s in shells if s.get("type", OUTER_SHELL_TYPE) == OUTER_SHELL_TYPE
+        ]
+        if len(outer_shells) == len(shells):
+            continue  # no voids
+        if not all(
+            shell_edges_match(s, surfaces, curves, points) for s in outer_shells
+        ):
+            continue
+
+        outer_faces = solid_face_geometries(
+            {**solid, "shells": outer_shells}, surfaces, curves, points
+        )
+        if not outer_faces:
+            continue
+
+        for shell_index, shell in enumerate(shells):
+            if shell.get("type", OUTER_SHELL_TYPE) == OUTER_SHELL_TYPE:
+                continue
+
+            void_faces = solid_face_geometries(
+                {**solid, "shells": [shell]}, surfaces, curves, points
+            )
+            if boundary_escapes_solid(
+                void_faces, face_edges(void_faces), outer_faces, tol
+            ):
+                issues.append(
+                    _void_not_contained_issue(
+                        solid["id"], shell_index, list(shell.get("faces", []))
+                    )
+                )
+
+    return issues
+
+
 def validate(data: TopologyData, tolerances: Tolerances | None = None) -> list[Issue]:
     """Validate CC-05 solid topology rules.
 
@@ -487,4 +582,5 @@ def validate(data: TopologyData, tolerances: Tolerances | None = None) -> list[I
     # module default and made a caller-supplied Tolerances.volume a no-op.
     issues.extend(validate_shell_orientation(data, tol=t.volume))
     issues.extend(validate_declared_volume_matches_topology(data))
+    issues.extend(validate_void_containment(data))
     return issues
