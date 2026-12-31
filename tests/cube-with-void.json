@@ -1,5 +1,32 @@
 {
-  "@context": [ "https://surroundaustralia.github.io/3d-csdm-profile-wa/build/annotated/profiles/wa/wa-core/context.jsonld"],
+  "@context": {
+    "vocabs": "https://linked.data.gov.au/def/csdm/",
+    "wa-surveypoint-purpose": "https://linked.data.gov.au/def/csdm/wa-surveypoint-purpose/",
+    "wa-survey-purpose": "https://linked.data.gov.au/def/csdm/wa-survey-purpose/",
+    "wa-survey-type": "https://linked.data.gov.au/def/csdm/wa-survey-type/",
+    "wa-procedure-used": "https://linked.data.gov.au/def/csdm/wa-procedure-used/",
+    "wa-survey-documentation-type": "https://linked.data.gov.au/def/csdm/wa-survey-documentation-type/",
+    "wa-annotation-role": "https://linked.data.gov.au/def/csdm/wa-annotation/",
+    "wa-parcel-purpose": "https://linked.data.gov.au/def/csdm/wa-parcel-purpose/",
+    "wa-parcel-type": "https://linked.data.gov.au/def/csdm/wa-parcel-type/",
+    "wa-parcel-state": "https://linked.data.gov.au/def/csdm/wa-parcel-state/",
+    "wa-nonprimary-parcel-type": "https://linked.data.gov.au/def/csdm/wa-secondary-parcel-type/",
+    "wa-monument-form": "https://linked.data.gov.au/def/csdm/wa-monument-form/",
+    "wa-monument-condition": "https://linked.data.gov.au/def/csdm/wa-monument-condition/",
+    "wa-monument-state": "https://linked.data.gov.au/def/csdm/wa-monument-state/",
+    "wa-vector-purpose": "https://linked.data.gov.au/def/csdm/wa-vector-purpose/",
+    "wa-vector-type": "https://linked.data.gov.au/def/csdm/wa-vector-type/",
+    "wa-secondary-parcel-purpose": "https://linked.data.gov.au/def/csdm/wa-secondary-parcel-purpose/",
+    "wa-secondary-parcel-type": "https://linked.data.gov.au/def/csdm/wa-secondary-parcel-type/",
+    "wa-secondary-purpose": "https://linked.data.gov.au/def/csdm/wa-secondary-purpose/",
+    "wa-interest-type": "https://linked.data.gov.au/def/csdm/wa-interest-type/",
+    "wa-interest": "https://linked.data.gov.au/def/csdm/wa-interest/",
+    "wa-locality": "https://linked.data.gov.au/def/csdm/wa-locality/",
+    "wa-local-government": "https://linked.data.gov.au/def/csdm/wa-local-government/",
+    "registered-surveyors": "https://wa.gov.au/surveyors/",
+    "foaf": "https://xmlns.com/foaf/0.1/",
+    "activityType": "@type"
+  },
   "id": "uuid:6b542695-5bb2-41ea-9316-90cf411a77fd",
   "name": "DP 12349",
   "description": "Cube with Void test for Solid validation",
@@ -40,7 +67,7 @@
             "coordinates": [
               115.99215095371282,
               -31.88815772870778,
-              16.0
+              -15.313
             ]
           },
           "place": {
@@ -72,7 +99,7 @@
             "coordinates": [
               115.99204525987012,
               -31.888156890609896,
-              16.0
+              -15.314
             ]
           },
           "place": {
@@ -104,7 +131,7 @@
             "coordinates": [
               115.99204427752434,
               -31.888247069268285,
-              16.0
+              -15.314
             ]
           },
           "place": {
@@ -136,7 +163,7 @@
             "coordinates": [
               115.99214997147,
               -31.888247907369106,
-              16.0
+              -15.313
             ]
           },
           "place": {
@@ -168,7 +195,7 @@
             "coordinates": [
               115.99214997147,
               -31.888247907369106,
-              6.0
+              -25.313
             ]
           },
           "place": {
@@ -200,7 +227,7 @@
             "coordinates": [
               115.99215095371282,
               -31.88815772870778,
-              6.0
+              -25.313
             ]
           },
           "place": {
@@ -232,7 +259,7 @@
             "coordinates": [
               115.99204525987012,
               -31.888156890609896,
-              6.0
+              -25.314
             ]
           },
           "place": {
@@ -264,7 +291,7 @@
             "coordinates": [
               115.99204427752434,
               -31.888247069268285,
-              6.0
+              -25.314
             ]
           },
           "place": {
@@ -296,7 +323,7 @@
             "coordinates": [
               115.99213949715845,
               -31.888238802965606,
-              15.0
+              -16.313
             ]
           },
           "place": {
@@ -328,7 +355,7 @@
             "coordinates": [
               115.99205494835368,
               -31.888238132535495,
-              15.0
+              -16.314
             ]
           },
           "place": {
@@ -360,7 +387,7 @@
             "coordinates": [
               115.99205573416313,
               -31.888165995020888,
-              15.0
+              -16.314
             ]
           },
           "place": {
@@ -392,7 +419,7 @@
             "coordinates": [
               115.99214028300025,
               -31.888166656428563,
-              15.0
+              -16.313
             ]
           },
           "place": {
@@ -424,7 +451,7 @@
             "coordinates": [
               115.9920557342614,
               -31.888165986000313,
-              7.0
+              -24.314
             ]
           },
           "place": {
@@ -456,7 +483,7 @@
             "coordinates": [
               115.99214028300025,
               -31.888166656428563,
-              7.0
+              -24.313
             ]
           },
           "place": {
@@ -488,7 +515,7 @@
             "coordinates": [
               115.99205494835368,
               -31.888238132535495,
-              7.0
+              -24.314
             ]
           },
           "place": {
@@ -520,7 +547,7 @@
             "coordinates": [
               115.99213949715845,
               -31.888238802965606,
-              7.0
+              -24.313
             ]
           },
           "place": {
@@ -1659,27 +1686,27 @@
             "directed_references": [
               {
                 "ref": "uuid:be4fb1b1-74f2-44ce-893e-d824dcc36f2e",
-                "orientation": "+"
+                "orientation": "-"
               },
               {
                 "ref": "uuid:9d955daa-c431-4007-a977-3a63510446ba",
-                "orientation": "+"
+                "orientation": "-"
               },
               {
                 "ref": "uuid:ece9f6ce-f93a-4f47-9c9e-513e83505ae5",
-                "orientation": "+"
+                "orientation": "-"
               },
               {
                 "ref": "uuid:293b4aab-a1c2-47e1-9a55-6b3409041efe",
-                "orientation": "+"
+                "orientation": "-"
               },
               {
                 "ref": "uuid:f9a9982b-b19c-48b5-bf3a-8de757299494",
-                "orientation": "+"
+                "orientation": "-"
               },
               {
                 "ref": "uuid:9eb1cfc1-5ae5-4de9-80a9-5c1b23360efb",
-                "orientation": "+"
+                "orientation": "-"
               }
             ]
           },
@@ -1702,7 +1729,7 @@
           "geometry": null,
           "topology": {
             "type": "Solid",
-            "directed_references": [
+           "directed_references": [
               {
                 "ref": "uuid:e7bbe46f-e375-42b6-84aa-e284bc0b9568",
                 "orientation": "+"
@@ -1718,7 +1745,7 @@
             "floors": [
               1
             ],
-            "volume": 487.765
+            "volume": 487.736
           }
         }
       ]
