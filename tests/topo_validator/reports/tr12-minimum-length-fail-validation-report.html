@@ -9,6 +9,7 @@
   --ok: #157347;
   --warn: #b58100;
   --fail: #b02a37;
+  --not-tested: #57606a;
   --border: #d0d7de;
   --muted: #57606a;
   --bg: #f6f8fa;
@@ -106,9 +107,20 @@ thead th {
   background: var(--fail);
 }
 
+.not_tested {
+  background: var(--not-tested);
+}
+
 .empty-state {
   color: var(--muted);
   font-style: italic;
+}
+
+.source-file,
+.generated-at {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
   </style>
@@ -117,6 +129,7 @@ thead th {
   <main>
     <h1>Topology Validation Report</h1>
     <p class="source-file">Test file: <strong>tr12-minimum-length-fail.json</strong></p>
+    <p class="generated-at">Validated: <strong>2026-12-31 14:48:38 +1300</strong></p>
 
     <section class="summary">
       <div class="card">
@@ -129,11 +142,11 @@ thead th {
       </div>
       <div class="card">
         <div class="card-label">Issues</div>
-        <div class="card-value">5</div>
+        <div class="card-value">6</div>
       </div>
       <div class="card">
         <div class="card-label">Errors</div>
-        <div class="card-value">5</div>
+        <div class="card-value">6</div>
       </div>
     </section>
 
@@ -150,11 +163,14 @@ thead th {
           </tr>
         </thead>
         <tbody>
-          <tr class="group-row"><th colspan="5">Structure</th></tr><tr><td><span class="status pass">PASS</span></td><td>Structure</td><td>Required collections, ids, and field types</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Point Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-01</td><td>UniquePoints</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-11</td><td>PointFabricConsistency</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Curve Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-02</td><td>CurveNoSelfIntersection</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-03</td><td>NoDanglingCurves</td><td>0</td><td>0</td></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-12</td><td>MinimumCurveLength</td><td>1</td><td>1</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-13</td><td>NoDuplicateCurves</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-14</td><td>CurveIntersectionAtNodesOnly</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-22</td><td>NoRepeatedCurveInRing</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Surface Rules</th></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-04</td><td>SurfaceClosedRing</td><td>2</td><td>2</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-05</td><td>SharedSurfaceEdges</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-15</td><td>NoSurfaceSelfIntersection</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-16</td><td>NoDuplicateSurfaces</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-17</td><td>SurfaceCurveConsistency</td><td>0</td><td>0</td></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-23</td><td>ConnectedInterior</td><td>1</td><td>1</td></tr><tr class="group-row"><th colspan="5">Shell / Face Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-06</td><td>ClosedSolid</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-18</td><td>NoDanglingFaces</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Solid Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-07</td><td>PositiveVolume</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-19</td><td>MinimumSolidThickness</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-24</td><td>SolidNonSelfIntersection</td><td>0</td><td>0</td></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-25</td><td>ShellOrientation</td><td>1</td><td>1</td></tr><tr class="group-row"><th colspan="5">Solid Relationship Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-08</td><td>NoSolidOverlap</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-10</td><td>SharedSolidFace</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Containment Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-09</td><td>ParentContainment</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-20</td><td>EasementContainment</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-21</td><td>ThematicHostRelationship</td><td>0</td><td>0</td></tr>
+          <tr class="group-row"><th colspan="5">Structure</th></tr><tr><td><span class="status pass">PASS</span></td><td>Structure</td><td>Required collections, ids, and field types</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Point Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-01</td><td>UniquePoints</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-11</td><td>PointFabricConsistency</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Curve Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-02</td><td>CurveNoSelfIntersection</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-03</td><td>NoDanglingCurves</td><td>0</td><td>0</td></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-12</td><td>MinimumCurveLength</td><td>1</td><td>1</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-13</td><td>NoDuplicateCurves</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-14</td><td>CurveIntersectionAtNodesOnly</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-22</td><td>CurveNoRepeatInRing</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Surface Rules</th></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-04</td><td>SurfaceClosedRing</td><td>2</td><td>2</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-05</td><td>SharedSurfaceEdges</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-15</td><td>NoSurfaceSelfIntersection</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-16</td><td>NoDuplicateSurfaces</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-17</td><td>SurfaceCurveConsistency</td><td>0</td><td>0</td></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-23</td><td>ConnectedInterior</td><td>1</td><td>1</td></tr><tr class="group-row"><th colspan="5">Shell / Face Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-06</td><td>ClosedSolid</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-18</td><td>NoDanglingFaces</td><td>0</td><td>0</td></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-27</td><td>ShellClosure</td><td>1</td><td>1</td></tr><tr class="group-row"><th colspan="5">Solid Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-07</td><td>PositiveVolume</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-19</td><td>MinimumSolidThickness</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-24</td><td>SolidNonSelfIntersection</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-25</td><td>ShellOrientation</td><td>0</td><td>0</td></tr><tr><td><span class="status fail">FAIL</span></td><td>TR-26</td><td>DeclaredVolumeConsistency</td><td>1</td><td>1</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-30</td><td>VoidContainment</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Solid Relationship Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-08</td><td>NoSolidOverlap</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-10</td><td>SharedSolidFace</td><td>0</td><td>0</td></tr><tr class="group-row"><th colspan="5">Containment Rules</th></tr><tr><td><span class="status pass">PASS</span></td><td>TR-09</td><td>ParentContainment</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-20</td><td>EasementContainment</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-21</td><td>ThematicHostRelationship</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-28</td><td>DeclaredParcelContainment</td><td>0</td><td>0</td></tr><tr><td><span class="status pass">PASS</span></td><td>TR-29</td><td>DeclaredEasementBurden</td><td>0</td><td>0</td></tr>
         </tbody>
       </table>
     </section>
 
+    
+    
+    
     
         <section>
           <h2>Issue details</h2>
@@ -168,11 +184,12 @@ thead th {
               </tr>
             </thead>
             <tbody>
-              <tr><td><span class="severity error">ERROR</span></td><td>CURVE_BELOW_MINIMUM_LENGTH</td><td>uuid:4e92f321-24c2-44ac-a908-a8d19e6b019f</td><td>Curve uuid:4e92f321-24c2-44ac-a908-a8d19e6b019f has length 0.000e+00 &lt; minimum 1.000e-03</td></tr>
+              <tr><td><span class="severity error">ERROR</span></td><td>CURVE_BELOW_MINIMUM_LENGTH</td><td>uuid:4e92f321-24c2-44ac-a908-a8d19e6b019f</td><td>Curve uuid:4e92f321-24c2-44ac-a908-a8d19e6b019f has length 0.000e+00 &lt; minimum 5.000e-03</td></tr>
 <tr><td><span class="severity error">ERROR</span></td><td>SURFACE_RING_NOT_CLOSED</td><td>uuid:bfd7bbd1-94f1-4556-9336-2cd28f3b7bc8</td><td>Surface uuid:bfd7bbd1-94f1-4556-9336-2cd28f3b7bc8 ring 0: member 1 ends at &#x27;uuid:eb21daac-f715-4985-b298-a02e29143b46&#x27; but member 2 starts at &#x27;uuid:f924f074-3dd5-430e-a3f9-4af9d60c98e3&#x27;</td></tr>
 <tr><td><span class="severity error">ERROR</span></td><td>SURFACE_RING_NOT_CLOSED</td><td>uuid:4d1ae25a-0d3b-48f2-8169-b4c2451e95b3</td><td>Surface uuid:4d1ae25a-0d3b-48f2-8169-b4c2451e95b3 ring 0: member 1 ends at &#x27;uuid:f924f074-3dd5-430e-a3f9-4af9d60c98e3&#x27; but member 2 starts at &#x27;uuid:eb21daac-f715-4985-b298-a02e29143b46&#x27;</td></tr>
 <tr><td><span class="severity error">ERROR</span></td><td>SURFACE_RING_REPEATED_VERTEX</td><td>uuid:4d1ae25a-0d3b-48f2-8169-b4c2451e95b3</td><td>Surface uuid:4d1ae25a-0d3b-48f2-8169-b4c2451e95b3 ring 0: vertex &#x27;uuid:eb21daac-f715-4985-b298-a02e29143b46&#x27; is the start-point of members 2 and 3; the ring visits this vertex twice, creating a pinch point that disconnects the surface interior</td></tr>
-<tr><td><span class="severity error">ERROR</span></td><td>SHELL_ORIENTATION_REVERSED</td><td>uuid:1683a565-764a-47c7-94e6-bf07e790cbca</td><td>Solid uuid:1683a565-764a-47c7-94e6-bf07e790cbca outer shell has reversed orientation (signed volume = -1.07826e+08; expected positive)</td></tr>
+<tr><td><span class="severity error">ERROR</span></td><td>SHELL_NOT_CLOSED</td><td>uuid:1683a565-764a-47c7-94e6-bf07e790cbca</td><td>Solid uuid:1683a565-764a-47c7-94e6-bf07e790cbca outer shell is not a closed, consistently oriented surface: 3 directed edge(s) have no reverse twin, across 3 face(s), and oriented face areas leave a residual of 49.985 m² against a total area of 549.815 m² (tolerance 0.00055 m²). Most likely a missing, reversed or internal face in the source model.</td></tr>
+<tr><td><span class="severity error">ERROR</span></td><td>DECLARED_VOLUME_MISMATCH</td><td>uuid:1683a565-764a-47c7-94e6-bf07e790cbca</td><td>Solid uuid:1683a565-764a-47c7-94e6-bf07e790cbca declares volume 999.500 but its topology encloses 916.208 (delta +83.292; tolerance 1.832)</td></tr>
             </tbody>
           </table>
         </section>

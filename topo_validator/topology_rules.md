@@ -93,7 +93,7 @@ The following thirty rules are fully implemented (TR-28/TR-29 in `conformance/cc
 ### Point Rules
 
 #### TR-01 — UniquePoints
-**Function:** `validate_unique_points(data, tol=1e-6)`
+**Function:** `validate_unique_points(data, tol=5e-3)`
 **Error code:** `DUPLICATE_POINT_PROXIMITY`
 No two cadastral points may lie within `tol` metres of each other.  
 The tolerance guards against duplicate survey marks that would corrupt the geometry fabric.
@@ -116,7 +116,7 @@ Only curves with four or more vertices (three or more segments) can self-interse
 Non-adjacent segment pairs are tested using the 3D coplanarity and parametric intersection algorithm (`_segments_intersect_3d`): segments that are skew (at different elevations) are correctly identified as non-intersecting.
 
 #### TR-12 — MinimumCurveLength
-**Function:** `validate_minimum_curve_length(data, min_length=1e-3)`
+**Function:** `validate_minimum_curve_length(data, min_length=5e-3)`
 **Error code:** `CURVE_BELOW_MINIMUM_LENGTH`
 The total arc length of each curve must exceed `min_length` metres.  
 Curves shorter than the snapping tolerance produce degenerate topology and may indicate coincident survey marks.
@@ -159,7 +159,7 @@ This test does not apply to curves included only as survey, abuttal, observation
 Called directly by `validator.validate_topology` (not via CC-02's own `validate()`), gated on `surfaces` being present rather than `curves` — see the "Partial datasets" note above for why.
 
 #### TR-22 — CurveNoRepeatInRing
-**Function:** `validate_no_repeated_curves_in_rings(data)`
+**Function:** `validate_curve_orientation(data)`
 **Error code:** `CURVE_REPEATED_IN_RING`
 Within a single surface ring, a curve must not be referenced more than once.  
 A curve appearing twice (or more) in the same ring means the boundary visits the same segment more than once, creating a degenerate self-touching boundary regardless of the orientations used.  
@@ -268,19 +268,19 @@ Runs before the CC-05 volume rules, since neither TR-25's sign nor TR-26's magni
 ### Solid Rules
 
 #### TR-07 — PositiveVolume
-**Function:** `validate_positive_volume(data, tol=1e-9)`
+**Function:** `validate_positive_volume(data, min_positive_volume=1e-3)`
 **Error code:** `ZERO_OR_NEGATIVE_VOLUME`
 Every solid must declare a strictly positive volume.  
 A zero or negative declared volume indicates a degenerate or inverted solid.
 
 #### TR-19 — MinimumSolidThickness
-**Function:** `validate_minimum_solid_thickness(data, min_thickness=1e-3)`
+**Function:** `validate_minimum_solid_thickness(data, min_thickness=5e-3)`
 **Error code:** `SOLID_BELOW_MINIMUM_THICKNESS`
 The bounding box of each solid must have a minimum extent of `min_thickness` metres in every axis direction.
 Solids that are effectively flat in one or more directions (slivers) are numerically unstable.
 
 #### TR-25 — ShellOrientation
-**Function:** `validate_shell_orientation(data, tol=1e-9)`
+**Function:** `validate_shell_orientation(data, tol=1e-3)`
 **Error codes:** `SHELL_ORIENTATION_REVERSED` (outer shell), `INNER_SHELL_ORIENTATION_REVERSED` (void)
 In the solid, every shell's face normals must point away from the solid's material (right-hand winding): outward for the outer shell, into the void for an inner shell.
 A solid's first shell is its outer shell; any others are voids.
@@ -358,7 +358,7 @@ Components intended to straddle a parcel boundary, such as a party wall, should 
 
 **Function:** `validate_easement_containment(data)`
 
-**Error codes:** `EASEMENT_MISSING_BURDENED`, `UNKNOWN_BURDENED_REFERENCE`, `EASEMENT_NOT_CONTAINED_IN_SERVIENT`
+**Error codes:** `EASEMENT_MISSING_BURDENED`, `UNKNOWN_BURDENED_REFERENCE`, `EASEMENT_NOT_CONTAINED_IN_BURDENED`
 
 Every Secondary parcel, or Secondary parcel part, must be fully contained within the Primary parcel or Primary parcel aggregate identified as burdened by the associated interest.
 Where one interest burdens multiple parcels, the preferred representation is to split the interest at parcel boundaries and validate each part against its corresponding burdened parcel.
@@ -460,7 +460,7 @@ This section describes only files and modules that exist in this repository. It 
  "object_id": str|None, "path": str|None, "extra": dict}
 ```
 The top-level entry point `validate_topology(data, tol={})` (in `validator.py`) runs all thirty rules and returns the combined issue list.
-Optional tolerance overrides: `"point"` (TR-01), `"volume"` (TR-07), `"length"` (TR-12), `"thickness"` (TR-19).
+Optional tolerance overrides: `"point"` (TR-01), `"volume"` (TR-07 and TR-25), `"length"` (TR-12), `"thickness"` (TR-19).
 
 **Key geometry helper — `segments_intersect_3d`** (`topo_validator/geometry.py`)
 

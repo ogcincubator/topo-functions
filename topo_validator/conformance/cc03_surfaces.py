@@ -589,7 +589,7 @@ def validate_surface_connected_interior(
       TR-15 (NoSurfaceSelfIntersection) – detects segment crossings in
                                       interiors; does not detect rings
                                       that touch at a shared vertex.
-      TR-22 (CurveOrientation) – detects a curve repeated in a ring;
+      TR-22 (CurveNoRepeatInRing) – detects a curve repeated in a ring;
                                       different curves can share a vertex,
                                       which this rule catches instead.
     """
