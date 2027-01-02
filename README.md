@@ -410,6 +410,21 @@ Marking an individual face (exempts just that face from `DANGLING_FACE`, regardl
 }
 ```
 
+**JSON-FG and per-face GeoJSON.** The CLI also validates [JSON-FG 1.0](https://docs.ogc.org/is/21-045r1/21-045r1.html) polyhedra and the per-face GeoJSON that `topo2geojson-faces` writes. It detects the encoding; `--from topo-feature|json-fg|geojson-faces` states it instead. Reading them needs [`topo-encodings`](topo-encodings/README.md), which is installed separately:
+
+```bash
+pip install "topo-encodings[crs] @ git+https://github.com/ogcincubator/topo-functions.git#subdirectory=topo-encodings"
+```
+
+- The reader builds the points, edges, rings, faces, shells and solids from the coordinates, in metres: geographic positions become east, north and up of the first point.
+- A document that the reader refuses (an open ring, or the same face twice in a shell) exits `1`, with the reader's problems as errors and every rule `NOT_TESTED`.
+- A solid without a declared volume makes TR-07 and TR-26 `NOT_APPLICABLE`. A JSON-FG solid with a `volume` property (for a `MultiPolyhedron`, in its entry of `properties.solids`) is checked as usual.
+- GeoJSON faces without the per-face profile's properties have no known direction in 3D, so TR-05 is `NOT_APPLICABLE`, and there are no solids to check.
+- The report says how the document was read, and lists the rules that cannot fail because the reader makes the objects they check.
+- `--ttl` applies only to Topo Feature input.
+
+A document with no topology in any of these formats is an input error (exit `2`).
+
 ### Python API
 
 ```python
@@ -426,6 +441,19 @@ if errors:
 ```
 
 Each issue is `{"code", "severity", "message", "object_id", "path", "extra"}`. `topo_validator.report` builds `to_text_report()`/`to_json_report()`/`to_html_report()` from a list of issues.
+
+For JSON-FG and per-face GeoJSON, `from_encoding()` takes the place of `from_csdm_json()`, and its `reading` goes to the report:
+
+```python
+from topo_validator import from_encoding, load_json, validate_topology
+from topo_validator.report import to_text_report
+
+topology, reading = from_encoding(load_json("solids.jsonfg.json"))
+print(to_text_report(validate_topology(topology), reading=reading))
+```
+
+It raises `topo_encodings.EncodingError` for a document that the reader refuses (`refusal_issues()` turns it into issues), `NoTopologyError` for one without polyhedra or faces, and `EncodingsNotInstalled` without the package.
+The Building Blocks validator plugin and transforms below read Topo Feature documents only.
 
 ### RDF-graph input (TTL / JSON-LD)
 

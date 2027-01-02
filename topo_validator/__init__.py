@@ -2,6 +2,16 @@
 
 """Production topology boundary-block validator package."""
 
+from .encodings import (
+    EncodedTopology,
+    EncodingsNotInstalled,
+    NoTopologyError,
+    detect_encoding,
+    from_encoding,
+    refusal_issues,
+    refused_reading,
+)
+
 from .loader import (
     from_csdm_json,
     load_json,
@@ -44,7 +54,10 @@ from .validator import (
 
 __all__ = [
     "Curve",
+    "EncodedTopology",
+    "EncodingsNotInstalled",
     "Issue",
+    "NoTopologyError",
     "ObservationCurve",
     "Point",
     "Ring",
@@ -55,10 +68,14 @@ __all__ = [
     "Tolerances",
     "TopoValidatorPlugin",
     "TopologyData",
+    "detect_encoding",
     "from_csdm_json",
+    "from_encoding",
     "from_rdf_graph",
     "load_json",
     "merge_topology",
+    "refusal_issues",
+    "refused_reading",
     "errors_only",
     "has_error",
     "validate_topology",

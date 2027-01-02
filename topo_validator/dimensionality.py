@@ -252,6 +252,9 @@ def partition_topology(data: TopologyData) -> tuple[TopologyData, TopologyData, 
             if marked_face.get("ref") not in tainted_surface_ids
         ]
 
+    if "rules_not_applicable" in data:
+        topology_3d["rules_not_applicable"] = data["rules_not_applicable"]
+
     topology_2d: TopologyData = {
         "points": [p for p in points if p.get("id") in points_2d_ids],
         "curves": [c for c in curves if c.get("id") in tainted_curve_ids],
