@@ -22,7 +22,13 @@ jobs:
       - name: Install package with test extras
         run: pip install .[test]
 
-      - name: Run tests
+      - name: Run tests without topo-encodings
+        run: pytest -v
+
+      - name: Install topo-encodings (optional, to validate JSON-FG and GeoJSON)
+        run: pip install "./topo-encodings[crs]"
+
+      - name: Run tests with topo-encodings
         run: pytest -v
 
       - name: Validate packaging (sdist + wheel build)

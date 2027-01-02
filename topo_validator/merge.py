@@ -32,7 +32,8 @@ def merge_topology(*topologies: TopologyData) -> TopologyData:
     Observation-curve exemptions are deduplicated by (ref, source) and
     surface shell face references by (ref, shell_id) instead, since neither
     has an id of its own. Marked non-participating faces are deduplicated by
-    ref alone, since a face is either marked or not.
+    ref alone, since a face is either marked or not. A rule that does not apply
+    to one source (`rules_not_applicable`) is not applied to the merged data.
     """
     points: dict[str, Point] = {}
     curves: dict[str, Curve] = {}
@@ -44,6 +45,7 @@ def merge_topology(*topologies: TopologyData) -> TopologyData:
     seen_surface_shell_face_refs: set[tuple[str, str]] = set()
     marked_non_participating_faces: list[MarkedNonParticipatingFace] = []
     seen_marked_non_participating_face_refs: set[str] = set()
+    rules_not_applicable: dict[str, str] = {}
 
     for topology in topologies:
         for point in topology.get("points", []):
@@ -68,8 +70,9 @@ def merge_topology(*topologies: TopologyData) -> TopologyData:
             if marked_face["ref"] not in seen_marked_non_participating_face_refs:
                 seen_marked_non_participating_face_refs.add(marked_face["ref"])
                 marked_non_participating_faces.append(marked_face)
+        rules_not_applicable.update(topology.get("rules_not_applicable", {}))
 
-    return {
+    merged: TopologyData = {
         "points": list(points.values()),
         "curves": list(curves.values()),
         "surfaces": list(surfaces.values()),
@@ -78,3 +81,6 @@ def merge_topology(*topologies: TopologyData) -> TopologyData:
         "surface_shell_face_refs": surface_shell_face_refs,
         "marked_non_participating_faces": marked_non_participating_faces,
     }
+    if rules_not_applicable:
+        merged["rules_not_applicable"] = rules_not_applicable
+    return merged

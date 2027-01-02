@@ -29,7 +29,8 @@ from ..model import (
     Tolerances,
     TopologyData,
     build_indexes,
-    err
+    err,
+    not_applicable,
 )
 
 CONFORMANCE_CLASS_ID = "CC-03"
@@ -626,7 +627,11 @@ def validate(data: TopologyData, tolerances: Tolerances | None = None) -> list[I
     """
     issues: list[Issue] = []
     issues.extend(validate_surface_closed_rings(data))
-    issues.extend(validate_shared_surface_edges(data))
+    reason = data.get("rules_not_applicable", {}).get("TR-05")
+    if reason is None:
+        issues.extend(validate_shared_surface_edges(data))
+    else:
+        issues.append(not_applicable(["TR-05"], reason))
     issues.extend(validate_no_surface_self_intersection(data))
     issues.extend(validate_no_duplicate_surfaces(data))
     issues.extend(validate_surface_curve_consistency(data))

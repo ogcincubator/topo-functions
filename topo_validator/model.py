@@ -126,7 +126,10 @@ class Solid(TypedDict):
     shells: NotRequired[list[Shell]]
     faces: list[str]
     face_orientations: NotRequired[dict[str, Orientation]]
-    volume: float
+    volume: NotRequired[float]
+    # False only for a solid read from an encoding that states no volume for it:
+    # TR-07 and TR-26 then do not apply, whereas a missing volume counts as 0.
+    volume_declared: NotRequired[bool]
     theme: str
     parcel_type: str
     parent_id: str | None
@@ -178,6 +181,8 @@ class TopologyData(TypedDict):
     observation_curves: NotRequired[list[ObservationCurve]]
     surface_shell_face_refs: NotRequired[list[SurfaceShellFaceReference]]
     marked_non_participating_faces: NotRequired[list[MarkedNonParticipatingFace]]
+    # Rule id to the reason the rule cannot be applied to this data.
+    rules_not_applicable: NotRequired[dict[str, str]]
 
 
 class TopologyIndexes(TypedDict):
@@ -250,6 +255,41 @@ def warn(
         Warning validation issue dictionary.
     """
     return err(code, message, object_id, path, extra, severity="warning")
+
+
+RULE_NOT_APPLICABLE_CODE = "RULE_NOT_APPLICABLE"
+
+
+def not_applicable(
+    rule_ids: list[str],
+    reason: str,
+    *,
+    solid_ids: list[str] | None = None,
+    whole_dataset: bool = True,
+) -> Issue:
+    """Build the notice that rules do not apply to the data, or to some solids.
+
+    Args:
+        rule_ids: The rules that were not applied.
+        reason: Why they do not apply.
+        solid_ids: The solids they were not applied to, when it depends on the solid.
+        whole_dataset: Whether the rules were applied to nothing at all, so that
+            reports show them as not applicable instead of passed.
+
+    Returns:
+        Warning validation issue dictionary.
+    """
+    target = f" to {len(solid_ids)} solid(s)" if solid_ids else ""
+    return warn(
+        RULE_NOT_APPLICABLE_CODE,
+        f"{', '.join(rule_ids)} not applicable{target} -- {reason}.",
+        extra={
+            "rule_ids": rule_ids,
+            "reason": reason,
+            "whole_dataset": whole_dataset,
+            **({"solid_ids": solid_ids} if solid_ids else {}),
+        },
+    )
 
 
 def has_error(items: list[Issue], code: str) -> bool:

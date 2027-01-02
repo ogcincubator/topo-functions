@@ -6,10 +6,20 @@ from __future__ import annotations
 
 import argparse
 import glob
-import json
 import sys
 from pathlib import Path
 
+from .encodings import (
+    ENCODINGS,
+    TOPO_FEATURE,
+    EncodingsNotInstalled,
+    NoTopologyError,
+    detect_encoding,
+    from_encoding,
+    has_topology,
+    refusal_issues,
+    refused_reading,
+)
 from .loader import from_csdm_json, load_json
 from .merge import merge_topology
 from .model import errors_only
@@ -28,19 +38,27 @@ def _default_report_path(fixture_path: Path, report_format: str) -> Path:
     )
 
 
-def _report_content(issues, report_format: str, source_name: str | None = None) -> str:
+def _report_content(
+    issues,
+    report_format: str,
+    source_name: str | None = None,
+    reading: dict | None = None,
+) -> str:
     """Return report content in the requested format."""
     if report_format == "json":
-        return to_json_report(issues)
+        return to_json_report(issues, reading=reading)
     if report_format == "html":
-        return to_html_report(issues, source_name=source_name)
-    return to_text_report(issues)
+        return to_html_report(issues, source_name=source_name, reading=reading)
+    return to_text_report(issues, reading=reading)
 
 
 def _build_parser() -> argparse.ArgumentParser:
     """Build the validator CLI argument parser."""
     parser = argparse.ArgumentParser(
-        description="Validate Topo Feature / 3D CSDM topology fixtures."
+        description=(
+            "Validate the topology of Topo Feature / 3D CSDM, JSON-FG (polyhedra) "
+            "or per-face GeoJSON documents."
+        )
     )
     parser.add_argument("fixture", help="Path to a JSON fixture")
     parser.add_argument("--format", choices=["text", "json", "html"], default="text")
@@ -57,6 +75,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "--raw-internal",
         action="store_true",
         help="Input is already in internal points/curves/surfaces/solids format",
+    )
+    parser.add_argument(
+        "--from",
+        dest="encoding",
+        choices=["auto", *ENCODINGS],
+        default="auto",
+        help=(
+            "The input's encoding (default: detected). json-fg and geojson-faces "
+            "need the topo-encodings package."
+        ),
     )
     parser.add_argument(
         "--ttl",
@@ -91,9 +119,22 @@ def _load_and_validate_fixture(
     raw_internal: bool,
     ttl_files: list[str] | None = None,
     extra_observation_curve_sources: list[str] | None = None,
+    encoding: str = "auto",
 ):
-    """Load a fixture, adapt it when required, and run topology validation."""
+    """Load a fixture, adapt it when required, and run topology validation.
+
+    Returns the issues and, for JSON-FG and GeoJSON, how the document was read.
+    """
     raw_fixture = load_json(fixture_path)
+
+    if not raw_internal:
+        if encoding == "auto":
+            encoding = detect_encoding(raw_fixture) or TOPO_FEATURE
+        if encoding != TOPO_FEATURE:
+            if ttl_files:
+                raise ValueError(f"--ttl applies to Topo Feature input, not {encoding}")
+            return _read_and_validate(raw_fixture, encoding)
+
     topology_data = (
         raw_fixture
         if raw_internal
@@ -108,7 +149,24 @@ def _load_and_validate_fixture(
                            for path in (sorted(glob.glob(pattern)) or [pattern])]
         topology_data = merge_topology(*rdf_topologies, topology_data)
 
-    return validate_topology(topology_data)
+    if not raw_internal and not has_topology(topology_data):
+        raise NoTopologyError(
+            "no topology found: expected Topo Feature collections (points, edges, "
+            "rings, faces, shells, solids), JSON-FG polyhedra or GeoJSON polygons"
+        )
+
+    return validate_topology(topology_data), None
+
+
+def _read_and_validate(document: dict, encoding: str):
+    """Validate a JSON-FG or GeoJSON document, or report why it cannot be read."""
+    try:
+        topology, reading = from_encoding(document, encoding)
+    except ValueError as exc:
+        if not hasattr(exc, "problems"):  # topo_encodings.EncodingError has them
+            raise
+        return refusal_issues(exc), refused_reading(encoding)
+    return validate_topology(topology), reading
 
 
 def _resolve_output_path(
@@ -149,18 +207,21 @@ def main(argv: list[str] | None = None) -> int:
     """
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.raw_internal and args.encoding != "auto":
+        parser.error("--raw-internal and --from cannot be used together")
 
     fixture_path = Path(args.fixture)
     report_format = args.format
 
     try:
-        issues = _load_and_validate_fixture(
+        issues, reading = _load_and_validate_fixture(
             fixture_path=fixture_path,
             raw_internal=args.raw_internal,
             ttl_files=args.ttl,
             extra_observation_curve_sources=args.extra_observation_curve_sources,
+            encoding=args.encoding,
         )
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, EncodingsNotInstalled) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return INPUT_ERROR_EXIT_CODE
 
@@ -168,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
         issues,
         report_format,
         source_name=fixture_path.name,
+        reading=reading,
     )
     output_path = _resolve_output_path(
         fixture_path=fixture_path,

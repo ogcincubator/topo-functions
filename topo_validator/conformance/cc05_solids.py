@@ -31,6 +31,7 @@ from ..model import (
     TopologyData,
     build_indexes,
     err,
+    not_applicable,
 )
 
 from ..solid_geometry import (
@@ -67,6 +68,29 @@ SolidSegment = tuple[int, list[float], list[float]]
 SolidIntersection = tuple[SolidSegment, SolidSegment]
 
 
+
+
+def _declares_volume(solid: Solid) -> bool:
+    """Return whether TR-07 and TR-26 apply to a solid (see ``Solid``)."""
+    return solid.get("volume_declared", True)
+
+
+def _undeclared_volume_issues(data: TopologyData) -> list[Issue]:
+    """Return the notice that TR-07 and TR-26 skipped solids, if they did."""
+    solids = data.get("solids", [])
+    skipped = [solid["id"] for solid in solids if not _declares_volume(solid)]
+    if not skipped:
+        return []
+    return [
+        not_applicable(
+            ["TR-07", "TR-26"],
+            "the encoding they were read from declares no volume for them",
+            solid_ids=skipped,
+            whole_dataset=len(skipped) == len(solids),
+        )
+    ]
+
+
 # ---------------------------------------------------------------------------
 # TR-07  Positive volume
 # ---------------------------------------------------------------------------
@@ -91,6 +115,9 @@ def validate_positive_volume(
     solids = data.get("solids", [])
 
     for solid in solids:
+        if not _declares_volume(solid):
+            continue
+
         solid_id = solid["id"]
         volume = solid.get("volume", 0.0)
 
@@ -438,6 +465,9 @@ def validate_declared_volume_matches_topology(data: TopologyData) -> list[Issue]
     issues: list[Issue] = []
 
     for solid in data.get("solids", []):
+        if not _declares_volume(solid):
+            continue
+
         solid_id = solid["id"]
 
         signed_volume = 0.0
@@ -582,5 +612,6 @@ def validate(data: TopologyData, tolerances: Tolerances | None = None) -> list[I
     # module default and made a caller-supplied Tolerances.volume a no-op.
     issues.extend(validate_shell_orientation(data, tol=t.volume))
     issues.extend(validate_declared_volume_matches_topology(data))
+    issues.extend(_undeclared_volume_issues(data))
     issues.extend(validate_void_containment(data))
     return issues

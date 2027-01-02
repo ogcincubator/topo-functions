@@ -7,11 +7,11 @@ from __future__ import annotations
 import html
 import json
 from datetime import datetime
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
-from .model import Issue, errors_only
+from .model import RULE_NOT_APPLICABLE_CODE, Issue, errors_only
 
-RuleStatus = Literal["PASS", "WARN", "FAIL", "NOT_TESTED"]
+RuleStatus = Literal["PASS", "WARN", "FAIL", "NOT_TESTED", "NOT_APPLICABLE"]
 
 STRUCTURE_CLASS = "Structure"
 POINT_RULES_CLASS = "Point Rules"
@@ -345,6 +345,10 @@ TWO_D_APPLICABLE_RULE_IDS = frozenset(
 EXCLUDED_FROM_3D_VALIDATION_CODE = "EXCLUDED_FROM_3D_VALIDATION"
 GEOMETRY_TIER_NOT_TESTED_CODE = "GEOMETRY_TIER_NOT_TESTED"
 
+# `extra.stage` of an issue raised by the reader of an encoding. Its codes are the
+# reader's own, and some (DUPLICATE_ID) are also codes of a rule here.
+READING_STAGE = "reading"
+
 
 def _issues_for_rule(issues: list[Issue], issue_codes: set[str]) -> list[Issue]:
     """Return issues whose code belongs to a rule-check definition."""
@@ -355,7 +359,10 @@ def _issues_for_rule(issues: list[Issue], issue_codes: set[str]) -> list[Issue]:
 
 
 def _rule_status(
-    issues_for_rule: list[Issue], errors_for_rule: list[Issue], not_tested: bool
+    issues_for_rule: list[Issue],
+    errors_for_rule: list[Issue],
+    not_tested: bool,
+    not_applicable: bool = False,
 ) -> RuleStatus:
     """Return the report status for a rule from its matching issues.
 
@@ -363,10 +370,13 @@ def _rule_status(
     tier it depends on (see `validator._present_geometry_tiers`) is
     `NOT_TESTED` regardless of its (necessarily empty) issue list -- it
     must never render as an indistinguishable `PASS`, which is exactly the
-    ambiguity `GEOMETRY_TIER_NOT_TESTED` notices exist to resolve.
+    ambiguity `GEOMETRY_TIER_NOT_TESTED` notices exist to resolve. The same
+    holds for a rule that does not apply to any of the data.
     """
     if not_tested:
         return "NOT_TESTED"
+    if not_applicable:
+        return "NOT_APPLICABLE"
     if errors_for_rule:
         return "FAIL"
     if issues_for_rule:
@@ -375,7 +385,10 @@ def _rule_status(
 
 
 def _rule_result(
-    check: RuleCheck, issues_for_rule: list[Issue], not_tested: bool = False
+    check: RuleCheck,
+    issues_for_rule: list[Issue],
+    not_tested: bool = False,
+    not_applicable: bool = False,
 ) -> RuleResult:
     """Build a report result for one validation rule."""
     errors_for_rule = errors_only(issues_for_rule)
@@ -384,7 +397,9 @@ def _rule_result(
         "id": check["id"],
         "name": check["name"],
         "conformanceClass": check["conformanceClass"],
-        "status": _rule_status(issues_for_rule, errors_for_rule, not_tested),
+        "status": _rule_status(
+            issues_for_rule, errors_for_rule, not_tested, not_applicable
+        ),
         "issueCount": len(issues_for_rule),
         "errorCount": len(errors_for_rule),
         "issues": issues_for_rule,
@@ -400,8 +415,28 @@ def _not_tested_rule_ids(not_tested_issues: list[Issue]) -> frozenset[str]:
     )
 
 
+def _not_applicable_issues(issues: list[Issue]) -> list[Issue]:
+    """Return the `RULE_NOT_APPLICABLE` notices."""
+    return [i for i in issues if i.get("code") == RULE_NOT_APPLICABLE_CODE]
+
+
+def _not_applicable_rule_ids(issues: list[Issue]) -> frozenset[str]:
+    """Return the ids of the rules that apply to none of the data.
+
+    A rule that was applied to some solids keeps the status of what it found.
+    """
+    return frozenset(
+        rule_id
+        for issue in _not_applicable_issues(issues)
+        if issue["extra"]["whole_dataset"]
+        for rule_id in issue["extra"]["rule_ids"]
+    )
+
+
 def rule_results(
-    issues: list[Issue], not_tested_rule_ids: frozenset[str] = frozenset()
+    issues: list[Issue],
+    not_tested_rule_ids: frozenset[str] = frozenset(),
+    not_applicable_rule_ids: frozenset[str] = frozenset(),
 ) -> list[RuleResult]:
     """Return pass/fail/warn/not-tested results for every validation rule.
 
@@ -409,6 +444,8 @@ def rule_results(
         issues: Validation issues returned by the validator.
         not_tested_rule_ids: Rule ids a `GEOMETRY_TIER_NOT_TESTED` notice
             named as skipped -- these render `NOT_TESTED` instead of `PASS`.
+        not_applicable_rule_ids: Rule ids that apply to none of the data --
+            these render `NOT_APPLICABLE`.
 
     Returns:
         One result dictionary per known structure/rule check.
@@ -418,7 +455,12 @@ def rule_results(
     for check in RULE_CHECKS:
         issues_for_rule = _issues_for_rule(issues, check["codes"])
         results.append(
-            _rule_result(check, issues_for_rule, check["id"] in not_tested_rule_ids)
+            _rule_result(
+                check,
+                issues_for_rule,
+                check["id"] in not_tested_rule_ids,
+                check["id"] in not_applicable_rule_ids,
+            )
         )
 
     return results
@@ -471,6 +513,9 @@ def _partition_issues_by_dimensionality(
     This only changes how issues are grouped for display -- the overall
     valid/issueCount/errorCount reported alongside these stays computed from
     the full, unfiltered issue list.
+
+    `RULE_NOT_APPLICABLE` notices have their own section, and a reader's errors
+    belong to no rule, so neither is in any of the four.
     """
     main: list[Issue] = []
     two_dimensional: list[Issue] = []
@@ -483,6 +528,11 @@ def _partition_issues_by_dimensionality(
             excluded.append(issue)
         elif code == GEOMETRY_TIER_NOT_TESTED_CODE:
             not_tested.append(issue)
+        elif (
+            code == RULE_NOT_APPLICABLE_CODE
+            or issue.get("extra", {}).get("stage") == READING_STAGE
+        ):
+            continue
         elif issue.get("extra", {}).get("dimensionality") == "2d":
             two_dimensional.append(issue)
         else:
@@ -491,7 +541,18 @@ def _partition_issues_by_dimensionality(
     return main, two_dimensional, excluded, not_tested
 
 
-def to_json_report(issues: list[Issue]) -> str:
+def _main_rule_results(
+    issues: list[Issue], main: list[Issue], not_tested: list[Issue]
+) -> list[RuleResult]:
+    """Return the main table's results from the partitioned issues."""
+    return rule_results(
+        main, _not_tested_rule_ids(not_tested), _not_applicable_rule_ids(issues)
+    )
+
+
+def to_json_report(
+    issues: list[Issue], reading: dict[str, Any] | None = None
+) -> str:
     """Return a JSON report for validation issues.
 
     `valid`/`issueCount`/`errorCount` are computed from the full, unfiltered
@@ -499,10 +560,13 @@ def to_json_report(issues: list[Issue]) -> str:
     (non-2D, non-exclusion-notice) issues -- a 2D-view finding under a TR-xx
     code no longer shows up in that code's main-table row; see
     `twoDimensionalRuleResults` and `excludedFromThreeDValidation` instead.
-    `issues` is unchanged: every issue, unfiltered.
+    `issues` is unchanged: every issue, unfiltered. `notApplicable` is present
+    only when a rule did not apply, and `reading` only when it is given.
 
     Args:
         issues: Validation issues returned by the validator.
+        reading: How the document was read from an encoding, from
+            `encodings.from_encoding`.
 
     Returns:
         Pretty-printed JSON report string.
@@ -510,16 +574,19 @@ def to_json_report(issues: list[Issue]) -> str:
     main_issues, two_dimensional_issues, excluded_issues, not_tested_issues = (
         _partition_issues_by_dimensionality(issues)
     )
+    not_applicable = _not_applicable_issues(issues)
 
     return json.dumps(
         {
             "valid": len(errors_only(issues)) == 0,
             "issueCount": len(issues),
             "errorCount": len(errors_only(issues)),
-            "ruleResults": rule_results(main_issues, _not_tested_rule_ids(not_tested_issues)),
+            "ruleResults": _main_rule_results(issues, main_issues, not_tested_issues),
             "twoDimensionalRuleResults": two_d_rule_results(two_dimensional_issues),
             "excludedFromThreeDValidation": excluded_issues,
             "notTested": not_tested_issues,
+            **({"notApplicable": not_applicable} if not_applicable else {}),
+            **({"reading": reading} if reading else {}),
             "issues": issues,
         },
         indent=2,
@@ -599,6 +666,49 @@ def _text_not_tested_section_lines(not_tested_issues: list[Issue]) -> list[str]:
     return lines
 
 
+def _text_not_applicable_section_lines(not_applicable: list[Issue]) -> list[str]:
+    """Return the "not applicable" section, or [] when empty."""
+    if not not_applicable:
+        return []
+    return ["", "Not applicable:", *(f"- {i['message']}" for i in not_applicable)]
+
+
+def _reading_statements(reading: dict[str, Any]) -> list[str]:
+    """Return what a text or HTML report says about reading an encoding."""
+    statements = [f"Encoding: {reading['encoding']}"]
+    if reading["refused"]:
+        return [*statements, "The reader refused the document; see the errors."]
+
+    record = reading["record"]
+    crs = record["crs"]
+    # GeoJSON has one CRS, which the record gives as a derivation.
+    if crs["value"] is not None:
+        uris = crs["value"] if isinstance(crs["value"], list) else [crs["value"]]
+        statements.append(
+            f"CRS: {', '.join(uris)} ({crs['source']}; axes {crs['axisOrder']})"
+        )
+    statements.append(f"Coordinates in this report: {reading['coordinates']}")
+    statements += [f"Derived: {d['detail']}" for d in record["derivations"]]
+    statements += [f"Not read: {ignored}" for ignored in record["ignored"]]
+    statements += [f"Not evaluated: {what}" for what in record["notEvaluated"]]
+    statements += [
+        f"Cannot fail: {', '.join(group['rule_ids'])} -- {group['reason']}"
+        for group in reading["rulesThatCannotFail"]
+    ]
+    return statements
+
+
+def _text_reading_section_lines(reading: dict[str, Any] | None) -> list[str]:
+    """Return the "how the document was read" section, or [] without a reading."""
+    if not reading:
+        return []
+    return [
+        "",
+        "How the document was read:",
+        *(f"- {statement}" for statement in _reading_statements(reading)),
+    ]
+
+
 def _text_issue_detail_lines(issues: list[Issue]) -> list[str]:
     """Return issue-detail lines for a text validation report."""
     if not issues:
@@ -617,7 +727,9 @@ def _text_issue_detail_lines(issues: list[Issue]) -> list[str]:
     return lines
 
 
-def to_text_report(issues: list[Issue]) -> str:
+def to_text_report(
+    issues: list[Issue], reading: dict[str, Any] | None = None
+) -> str:
     """Return a human-readable text report for validation issues.
 
     The summary counts and "Issue details" list are computed from the full,
@@ -628,6 +740,8 @@ def to_text_report(issues: list[Issue]) -> str:
 
     Args:
         issues: Validation issues returned by the validator.
+        reading: How the document was read from an encoding, from
+            `encodings.from_encoding`.
 
     Returns:
         Multi-line validation report.
@@ -638,10 +752,16 @@ def to_text_report(issues: list[Issue]) -> str:
 
     error_count = len(errors_only(issues))
     lines = _text_report_summary(len(issues), error_count)
-    lines.extend(_text_rule_result_lines(rule_results(main_issues, _not_tested_rule_ids(not_tested_issues))))
+    lines.extend(
+        _text_rule_result_lines(
+            _main_rule_results(issues, main_issues, not_tested_issues)
+        )
+    )
     lines.extend(_text_two_d_section_lines(two_dimensional_issues))
     lines.extend(_text_excluded_section_lines(excluded_issues))
     lines.extend(_text_not_tested_section_lines(not_tested_issues))
+    lines.extend(_text_not_applicable_section_lines(_not_applicable_issues(issues)))
+    lines.extend(_text_reading_section_lines(reading))
     lines.extend(_text_issue_detail_lines(issues))
 
     return "\n".join(lines)
@@ -649,7 +769,7 @@ def to_text_report(issues: list[Issue]) -> str:
 
 def _status_class(status: RuleStatus) -> str:
     """Return a CSS class name for a rule status."""
-    return status.lower()
+    return "not_tested" if status == "NOT_APPLICABLE" else status.lower()
 
 
 def _format_issue_target(issue: Issue) -> str:
@@ -794,6 +914,20 @@ def _html_not_tested_section(not_tested_issues: list[Issue]) -> str:
         """
 
 
+def _html_list_section(heading: str, statements: list[str]) -> str:
+    """Return a section that lists statements, or "" without any."""
+    if not statements:
+        return ""
+
+    items = "".join(f"<li>{html.escape(statement)}</li>" for statement in statements)
+    return f"""
+        <section>
+          <h2>{html.escape(heading)}</h2>
+          <ul>{items}</ul>
+        </section>
+        """
+
+
 def _html_issue_details(issues: list[Issue]) -> str:
     """Return the issue details section, including an empty state when needed."""
     if not issues:
@@ -828,6 +962,7 @@ def to_html_report(
     issues: list[Issue],
     source_name: str | None = None,
     generated_at: datetime | None = None,
+    reading: dict[str, Any] | None = None,
 ) -> str:
     """Return a human-readable HTML report for validation issues.
 
@@ -838,6 +973,8 @@ def to_html_report(
             local timezone. Pass an explicit value to make the output
             reproducible — a report regenerated for comparison, or a test
             asserting on the HTML, otherwise differs on every run.
+        reading: How the document was read from an encoding, from
+            `encodings.from_encoding`.
 
     Returns:
         Complete standalone HTML report string.
@@ -865,6 +1002,13 @@ def to_html_report(
     generated_heading = (
         f'\n    <p class="generated-at">Validated: '
         f"<strong>{html.escape(run_time)}</strong></p>"
+    )
+
+    # Joined to the section before them, so a report without them is unchanged.
+    encoding_sections = _html_list_section(
+        "Not applicable", [i["message"] for i in _not_applicable_issues(issues)]
+    ) + _html_list_section(
+        "How the document was read", _reading_statements(reading) if reading else []
     )
 
     return f"""<!doctype html>
@@ -912,14 +1056,14 @@ def to_html_report(
           </tr>
         </thead>
         <tbody>
-          {_html_rule_rows(rule_results(main_issues, _not_tested_rule_ids(not_tested_issues)))}
+          {_html_rule_rows(_main_rule_results(issues, main_issues, not_tested_issues))}
         </tbody>
       </table>
     </section>
 
     {_html_two_d_section(two_dimensional_issues)}
     {_html_excluded_section(excluded_issues)}
-    {_html_not_tested_section(not_tested_issues)}
+    {_html_not_tested_section(not_tested_issues)}{encoding_sections}
     {_html_issue_details(issues)}
   </main>
 </body>
